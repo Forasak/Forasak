@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>فُرَصَك | Forasak — Interactive Design & Motion Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Readex+Pro:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+  <style>
+    :root {
+      --turquoise: #32CBB8;
+      --navy: #1B263B;
+      --yellow: #F4AF42;
+      --coral: #DD6367;
+      --white: #FFFFFF;
+    }
+    body {
+      font-family: 'Cairo', system-ui, sans-serif;
+      color: var(--navy);
+      background-color: var(--white);
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Readex Pro', 'Cairo', sans-serif;
+    }
+    .brand-card {
+      transition: transform 200ms ease, box-shadow 200ms ease;
+    }
+    .brand-card:hover, .brand-card:focus-within {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 28px rgba(27, 38, 59, 0.08);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .brand-card:hover, .brand-card:focus-within { transform: none; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#32CBB8]/30">
+  <!-- Prototype Toolbar (Dev/Stakeholder Review Only) -->
+  <div class="bg-[#1B263B] text-white text-xs py-2 px-4 flex flex-wrap items-center justify-between gap-2">
+    <span class="font-semibold">Forasak Interactive Prototype (D-10) — Primary: #32CBB8</span>
+    <div class="flex items-center gap-2">
+      <button onclick="switchMode('public')" class="px-2.5 py-1 rounded bg-[#32CBB8] text-[#1B263B] font-bold">Public Site</button>
+      <button onclick="switchMode('admin')" class="px-2.5 py-1 rounded border border-white/30 hover:bg-white/10">Admin CMS Preview</button>
+      <button onclick="openPopup(true)" class="px-2.5 py-1 rounded border border-[#F4AF42] text-[#F4AF42]">Test Mailing Popup</button>
+      <button id="langToggle" onclick="toggleLang()" class="px-2.5 py-1 rounded bg-white text-[#1B263B] font-bold">English</button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-100">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#home" class="flex items-center gap-2 font-display text-2xl font-bold text-[#1B263B]">
+        <span class="inline-block w-3 h-3 rounded-full bg-[#32CBB8]"></span>
+        <span data-ar="فُرَصَك." data-en="Forasak.">فُرَصَك.</span>
+      </a>
+      <nav class="hidden md:flex items-center gap-6 text-sm font-semibold">
+        <a href="#about" class="hover:text-[#1B263B]/70" data-ar="عن فرصك" data-en="About">عن فرصك</a>
+        <a href="#content" class="hover:text-[#1B263B]/70" data-ar="المحتوى" data-en="Content">المحتوى</a>
+        <a href="#team" class="hover:text-[#1B263B]/70" data-ar="الفريق" data-en="Team">الفريق</a>
+        <a href="#stories" class="hover:text-[#1B263B]/70" data-ar="قصص النجاح" data-en="Stories">قصص النجاح</a>
+        <a href="#news" class="hover:text-[#1B263B]/70" data-ar="الأخبار" data-en="News">الأخبار</a>
+        <a href="#support" class="px-4 py-2 rounded-full bg-[#32CBB8] text-[#1B263B] font-bold hover:brightness-95" data-ar="ادعمنا" data-en="Support Us">ادعمنا</a>
+      </nav>
+      <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg border border-slate-200" aria-label="Toggle Menu">☰</button>
+    </div>
+    <div id="mobileMenu" class="hidden md:hidden px-4 pb-4 space-y-2 text-sm font-semibold border-t border-slate-100 bg-white">
+      <a href="#about" class="block py-1" data-ar="عن فرصك" data-en="About">عن فرصك</a>
+      <a href="#content" class="block py-1" data-ar="المحتوى" data-en="Content">المحتوى</a>
+      <a href="#team" class="block py-1" data-ar="الفريق" data-en="Team">الفريق</a>
+      <a href="#stories" class="block py-1" data-ar="قصص النجاح" data-en="Stories">قصص النجاح</a>
+      <a href="#support" class="block py-1 text-[#1B263B] font-bold" data-ar="ادعمنا" data-en="Support Us">ادعمنا</a>
+    </div>
+  </header>
+
+  <!-- PUBLIC VIEW -->
+  <main id="publicView">
+    <!-- Hero -->
+    <section id="home" class="relative overflow-hidden bg-gradient-to-b from-[#32CBB8]/12 to-white py-16 sm:py-24">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 grid md:grid-cols-12 gap-10 items-center">
+        <div class="md:col-span-7 space-y-6 reveal-up">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#32CBB8]/20 text-[#1B263B] text-xs font-bold">
+            <span class="w-2 h-2 rounded-full bg-[#F4AF42]"></span>
+            <span data-ar="بُناة الجسر ورفقاء السير" data-en="Building bridges to opportunity">بُناة الجسر ورفقاء السير</span>
+          </span>
+          <h1 class="text-3xl sm:text-5xl font-bold leading-tight text-[#1B263B]" data-ar="نفتح أمام الشباب العربي أبواب الفرص التعليمية والمهنية بلغتهم الأم" data-en="Connecting Arab youth to educational and career opportunities in their native language">
+            نفتح أمام الشباب العربي أبواب الفرص التعليمية والمهنية بلغتهم الأم
+          </h1>
+          <p class="text-slate-600 text-base sm:text-lg leading-relaxed max-w-2xl" data-ar="مجتمع شبابي تطوعي يعلّم الشباب كيف يجدون الفرص المناسبة لهم وكيف يتميزون فيها عبر جلسات تعريفية وورش عمل وأدلة عملية." data-en="A volunteer youth community teaching young people how to discover the right opportunities and stand out through sessions, workshops, and practical guides.">
+            مجتمع شبابي تطوعي يعلّم الشباب كيف يجدون الفرص المناسبة لهم وكيف يتميزون فيها عبر جلسات تعريفية وورش عمل وأدلة عملية.
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <a href="#content" class="px-6 py-3 rounded-xl bg-[#32CBB8] text-[#1B263B] font-bold hover:brightness-95" data-ar="استكشف المحتوى" data-en="Explore Content">استكشف المحتوى</a>
+            <a href="#about" class="px-6 py-3 rounded-xl border-2 border-[#1B263B] text-[#1B263B] font-bold hover:bg-[#1B263B] hover:text-white transition" data-ar="تعرّف على رحلتنا" data-en="Our Journey">تعرّف على رحلتنا</a>
+          </div>
+        </div>
+        <div class="md:col-span-5 reveal-up">
+          <div class="rounded-3xl bg-[#1B263B] text-white p-8 relative shadow-xl">
+            <div class="flex gap-2 mb-6">
+              <span class="w-3 h-3 rounded-full bg-[#32CBB8]"></span>
+              <span class="w-3 h-3 rounded-full bg-[#F4AF42]"></span>
+              <span class="w-3 h-3 rounded-full bg-[#DD6367]"></span>
+            </div>
+            <p class="text-sm text-[#32CBB8] font-bold mb-2" data-ar="مسار فرصك (4 محاور)" data-en="The Forasak Journey (4 Pillars)">مسار فرصك (4 محاور)</p>
+            <ul class="space-y-3 text-sm">
+              <li class="p-3 rounded-xl bg-white/10" data-ar="١. فهم الذات واكتشاف الفرص المناسبة" data-en="1. Self-understanding & matching goals">١. فهم الذات واكتشاف الفرص المناسبة</li>
+              <li class="p-3 rounded-xl bg-white/10" data-ar="٢. البحث عن التدريبات والمسابقات والمنح" data-en="2. Searching internships, competitions & courses">٢. البحث عن التدريبات والمسابقات والمنح</li>
+              <li class="p-3 rounded-xl bg-white/10" data-ar="٣. التقديم الاحترافي وإعداد السيرة الذاتية" data-en="3. Applying with strong CVs & essays">٣. التقديم الاحترافي وإعداد السيرة الذاتية</li>
+              <li class="p-3 rounded-xl bg-white/10" data-ar="٤. التميز وبناء شبكة علاقات قوية" data-en="4. Excelling & building a strong network">٤. التميز وبناء شبكة علاقات قوية</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Content Hub (FR-10, FR-11) -->
+    <section id="content" class="py-16 bg-[#F4F9F8]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-bold" data-ar="مكتبة المحتوى والأدلة" data-en="Content Hub & Guides">مكتبة المحتوى والأدلة</h2>
+            <p class="text-slate-600 text-sm mt-1" data-ar="تصفية فورية بدون إعادة تحميل الصفحة" data-en="Instant category filtering without page reload">تصفية فورية بدون إعادة تحميل الصفحة</p>
+          </div>
+          <div class="flex flex-wrap gap-2" role="tablist" aria-label="Content Categories">
+            <button onclick="filterContent('all')" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-[#1B263B] text-white" data-ar="الكل" data-en="All">الكل</button>
+            <button onclick="filterContent('session')" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200" data-ar="جلسات" data-en="Sessions">جلسات</button>
+            <button onclick="filterContent('workshop')" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200" data-ar="ورش عمل" data-en="Workshops">ورش عمل</button>
+            <button onclick="filterContent('guide')" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200" data-ar="أدلة PDF" data-en="PDF Guides">أدلة PDF</button>
+          </div>
+        </div>
+        <div id="contentGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <article class="content-item brand-card bg-white rounded-2xl p-6 border border-slate-100" data-cat="session">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#32CBB8]/20 text-[#1B263B] mb-3" data-ar="جلسة تعريفية" data-en="Session">جلسة تعريفية</span>
+            <h3 class="font-bold text-lg mb-2" data-ar="كيف تبدأ رحلتك في المسابقات الدولية؟" data-en="How to Start in International Competitions">كيف تبدأ رحلتك في المسابقات الدولية؟</h3>
+            <p class="text-sm text-slate-600 mb-4" data-ar="جلسة مسجلة مع مخرجات تعلم عملية ورابط التسجيل الخارجي." data-en="Recorded session with learning outcomes and external link.">جلسة مسجلة مع مخرجات تعلم عملية ورابط التسجيل الخارجي.</p>
+            <span class="text-xs font-bold text-[#1B263B] underline" data-ar="عرض التفاصيل ←" data-en="View Details →">عرض التفاصيل ←</span>
+          </article>
+          <article class="content-item brand-card bg-white rounded-2xl p-6 border border-slate-100" data-cat="workshop">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#F4AF42]/25 text-[#1B263B] mb-3" data-ar="ورشة عمل" data-en="Workshop">ورشة عمل</span>
+            <h3 class="font-bold text-lg mb-2" data-ar="كتابة السيرة الذاتية وخطابات التوصية" data-en="Writing CVs & Recommendation Letters">كتابة السيرة الذاتية وخطابات التوصية</h3>
+            <p class="text-sm text-slate-600 mb-4" data-ar="ورشة تطبيقية لإعداد مستندات التقديم للفرص التدريبية." data-en="Hands-on workshop for preparing application documents.">ورشة تطبيقية لإعداد مستندات التقديم للفرص التدريبية.</p>
+            <span class="text-xs font-bold text-[#1B263B] underline" data-ar="عرض التفاصيل ←" data-en="View Details →">عرض التفاصيل ←</span>
+          </article>
+          <article class="content-item brand-card bg-white rounded-2xl p-6 border border-slate-100" data-cat="guide">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#DD6367]/20 text-[#1B263B] mb-3" data-ar="دليل PDF" data-en="PDF Guide">دليل PDF</span>
+            <h3 class="font-bold text-lg mb-2" data-ar="دليل فرصك الشامل لاختبارات اللغة" data-en="Forasak Complete Language Test Guide">دليل فرصك الشامل لاختبارات اللغة</h3>
+            <p class="text-sm text-slate-600 mb-4" data-ar="ملف PDF مرفوع عبر لوحة التحكم متاح للتحميل المباشر." data-en="CMS-uploaded PDF guide ready for direct download.">ملف PDF مرفوع عبر لوحة التحكم متاح للتحميل المباشر.</p>
+            <span class="text-xs font-bold text-[#1B263B] underline" data-ar="تحميل الدليل (PDF) ←" data-en="Download PDF →">تحميل الدليل (PDF) ←</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Team & Stories (FR-07..09, FR-18..19) -->
+    <section id="team" class="py-16 bg-white">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 grid md:grid-cols-2 gap-10">
+        <div class="reveal-up">
+          <h2 class="text-2xl font-bold mb-4" data-ar="فريق فرصك" data-en="The Team Behind Forasak">فريق فرصك</h2>
+          <div class="brand-card rounded-2xl p-6 border-2 border-[#32CBB8]/40 bg-white">
+            <div class="flex items-center gap-4 mb-4">
+              <div class="w-14 h-14 rounded-full bg-[#32CBB8] text-[#1B263B] flex items-center justify-center font-bold text-lg">م</div>
+              <div>
+                <h3 class="font-bold text-lg" data-ar="عضو الفريق (نموذج)" data-en="Team Member (Sample)">عضو الفريق (نموذج)</h3>
+                <p class="text-xs text-slate-600" data-ar="منسق البرامج التعليمية" data-en="Programs Coordinator">منسق البرامج التعليمية</p>
+              </div>
+            </div>
+            <p class="text-sm text-slate-600 mb-4" data-ar="بطاقة قابلة للمشاركة مع صورة معاينة مولدة تلقائياً (D-08)." data-en="Shareable profile card with auto-generated OG preview image (D-08).">بطاقة قابلة للمشاركة مع صورة معاينة مولدة تلقائياً (D-08).</p>
+            <button onclick="copyShareLink('/team/sample-member')" class="px-4 py-2 rounded-lg bg-[#1B263B] text-white text-xs font-bold" data-ar="نسخ رابط المشاركة (تعرّف عليّ في فرصك)" data-en="Copy Share Link (Meet me at Forasak)">نسخ رابط المشاركة (تعرّف عليّ في فرصك)</button>
+          </div>
+        </div>
+        <div id="stories" class="reveal-up">
+          <h2 class="text-2xl font-bold mb-4" data-ar="قصص النجاح" data-en="Success Stories">قصص النجاح</h2>
+          <div class="brand-card rounded-2xl p-6 border-2 border-[#F4AF42]/50 bg-white">
+            <span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-[#F4AF42]/25 text-[#1B263B] mb-2" data-ar="قصة أثر" data-en="Impact Story">قصة أثر</span>
+            <h3 class="font-bold text-lg mb-2" data-ar="فوز فريق طلابي بمنحة بحثية دولية" data-en="Student Team Wins International Research Fellowship">فوز فريق طلابي بمنحة بحثية دولية</h3>
+            <p class="text-sm text-slate-600 mb-4" data-ar="تنشر القصص بعد موافقة المستفيد الموثقة وتوليد بطاقة المشاركة الخاصة بها." data-en="Published after recorded consent, with dedicated shareable OG card.">تنشر القصص بعد موافقة المستفيد الموثقة وتوليد بطاقة المشاركة الخاصة بها.</p>
+            <button onclick="copyShareLink('/stories/sample-story')" class="px-4 py-2 rounded-lg border border-[#1B263B] text-[#1B263B] text-xs font-bold" data-ar="مشاركة القصة" data-en="Share Story">مشاركة القصة</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Support Us (FR-13..15, D-05) -->
+    <section id="support" class="py-16 bg-[#F4F9F8]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 grid md:grid-cols-2 gap-8 items-start">
+        <div class="bg-white rounded-2xl p-6 border border-slate-200">
+          <h2 class="text-2xl font-bold mb-2" data-ar="ادعم مسيرة فرصك" data-en="Support Forasak">ادعم مسيرة فرصك</h2>
+          <p class="text-sm text-slate-600 mb-4" data-ar="تُعرض بيانات التحويل البنكي / المحفظة المعتمدة مباشرة بدون بوابة دفع إلكترونية (D-05)." data-en="Verified bank/wallet details displayed directly; no payment gateway (D-05).">تُعرض بيانات التحويل البنكي / المحفظة المعتمدة مباشرة بدون بوابة دفع إلكترونية (D-05).</p>
+          <div class="p-4 rounded-xl bg-[#1B263B] text-white text-sm space-y-1">
+            <p class="text-[#32CBB8] font-bold" data-ar="بيانات الدعم المالي المعتمدة (نموذج)" data-en="Approved Support Details (Placeholder)">بيانات الدعم المالي المعتمدة (نموذج)</p>
+            <p data-ar="يتم إدراج رقم الحساب / المحفظة المعتمد قبل الإطلاق." data-en="Stakeholder-verified account/wallet number inserted prior to launch.">يتم إدراج رقم الحساب / المحفظة المعتمد قبل الإطلاق.</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-6 border border-slate-200">
+          <h3 class="font-bold text-lg mb-3" data-ar="استمارة الدعم غير المالي والشراكات" data-en="Non-Financial Support & Partnerships">استمارة الدعم غير المالي والشراكات</h3>
+          <form onsubmit="event.preventDefault(); alert('Demo: Submitted to Forasak.eg@gmail.com');" class="space-y-3 text-sm">
+            <select class="w-full rounded-lg border border-slate-300 p-2.5">
+              <option data-ar="تقديم استشارة أو خبرة" data-en="Advice & Expertise">تقديم استشارة أو خبرة</option>
+              <option data-ar="التطوع مع الفريق" data-en="Volunteering">التطوع مع الفريق</option>
+              <option data-ar="استفسار عن رعاية" data-en="Sponsorship Inquiry">استفسار عن رعاية</option>
+              <option data-ar="شراكة مع مؤسسة" data-en="Organizational Partnership">شراكة مع مؤسسة</option>
+            </select>
+            <input type="email" required placeholder="name@example.com" class="w-full rounded-lg border border-slate-300 p-2.5" />
+            <textarea rows="2" required placeholder="..." class="w-full rounded-lg border border-slate-300 p-2.5"></textarea>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#32CBB8] text-[#1B263B] font-bold" data-ar="إرسال الاستفسار" data-en="Send Inquiry">إرسال الاستفسار</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ADMIN PREVIEW VIEW (FR-26..29) -->
+  <section id="adminView" class="hidden py-12 max-w-6xl mx-auto px-4 sm:px-6">
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-6">
+      <div class="flex flex-wrap justify-between items-center gap-4 border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-2xl font-bold" data-ar="لوحة تحكم الإدارة (دور Admin فقط)" data-en="Admin CMS Dashboard (Single Admin Role)">لوحة تحكم الإدارة (دور Admin فقط)</h2>
+          <p class="text-xs text-slate-500">Draft → Preview → Publish isolation enforced (FR-27)</p>
+        </div>
+        <button class="px-4 py-2 rounded-lg bg-[#1B263B] text-white text-xs font-bold">Export Subscribers CSV</button>
+      </div>
+      <div class="grid sm:grid-cols-4 gap-4 text-sm">
+        <div class="p-4 rounded-xl bg-[#F4F9F8]"><p class="text-slate-500">Published Content</p><p class="text-2xl font-bold">24</p></div>
+        <div class="p-4 rounded-xl bg-[#F4F9F8]"><p class="text-slate-500">Draft Items</p><p class="text-2xl font-bold">5</p></div>
+        <div class="p-4 rounded-xl bg-[#F4F9F8]"><p class="text-slate-500">Subscribers</p><p class="text-2xl font-bold">312</p></div>
+        <div class="p-4 rounded-xl bg-[#F4F9F8]"><p class="text-slate-500">Feedback Mean</p><p class="text-2xl font-bold">4.8 ★</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Non-blocking Feedback Widget (FR-23, FR-24) -->
+  <div id="feedbackWidget" class="fixed bottom-4 end-4 z-40 bg-white border border-slate-200 shadow-lg rounded-2xl p-3 text-xs max-w-[240px]">
+    <div class="flex items-center justify-between gap-2 mb-1.5">
+      <span class="font-bold" data-ar="قيّم تجربتك" data-en="Rate your visit">قيّم تجربتك</span>
+      <button onclick="document.getElementById('feedbackWidget').remove()" aria-label="Dismiss feedback" class="text-slate-400 hover:text-slate-700">✕</button>
+    </div>
+    <div class="flex gap-1 text-lg text-[#F4AF42]" role="group" aria-label="Rating">
+      <button onclick="rate(1)">★</button><button onclick="rate(2)">★</button><button onclick="rate(3)">★</button><button onclick="rate(4)">★</button><button onclick="rate(5)">★</button>
+    </div>
+    <p id="feedbackThanks" class="hidden text-[#1B263B] font-bold mt-1" data-ar="شكراً لمشاركتك!" data-en="Thank you!">شكراً لمشاركتك!</p>
+  </div>
+
+  <!-- Mailing List Popup (FR-20, FR-21, D-06) -->
+  <div id="mailingPopup" class="hidden fixed inset-0 z-50 bg-[#1B263B]/60 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-lg" data-ar="انضم للقائمة البريدية" data-en="Join the Mailing List">انضم للقائمة البريدية</h3>
+        <button onclick="closePopup()" aria-label="Close" class="p-1.5 rounded-lg hover:bg-slate-100">✕</button>
+      </div>
+      <form onsubmit="event.preventDefault(); closePopup(); alert('Subscribed (demo)');" class="space-y-3 text-sm">
+        <input type="email" required placeholder="email@example.com" class="w-full rounded-xl border border-slate-300 p-2.5" />
+        <select class="w-full rounded-xl border border-slate-300 p-2.5 text-slate-600">
+          <option value="" data-ar="الفئة العمرية (اختياري)" data-en="Age range (optional)">الفئة العمرية (اختياري)</option>
+          <option>15–18</option><option>19–24</option><option>25+</option>
+        </select>
+        <label class="flex items-start gap-2 text-xs text-slate-600">
+          <input type="checkbox" required class="mt-0.5" />
+          <span data-ar="أوافق على تلقي التحديثات البريدية من فرصك." data-en="I consent to receive email updates from Forasak.">أوافق على تلقي التحديثات البريدية من فرصك.</span>
+        </label>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#32CBB8] text-[#1B263B] font-bold" data-ar="اشترك الآن" data-en="Subscribe">اشترك الآن</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let currentLang = 'ar';
+    let popupShown = false;
+
+    function toggleLang() {
+      currentLang = currentLang === 'ar' ? 'en' : 'ar';
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('langToggle').textContent = currentLang === 'ar' ? 'English' : 'العربية';
+      document.querySelectorAll('[data-ar]').forEach(el => {
+        el.textContent = el.getAttribute('data-' + currentLang);
+      });
+    }
+
+    function switchMode(mode) {
+      document.getElementById('publicView').classList.toggle('hidden', mode !== 'public');
+      document.getElementById('adminView').classList.toggle('hidden', mode !== 'admin');
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobileMenu').classList.toggle('hidden');
+    }
+
+    function filterContent(cat) {
+      document.querySelectorAll('.content-item').forEach(el => {
+        el.classList.toggle('hidden', cat !== 'all' && el.dataset.cat !== cat);
+      });
+    }
+
+    function copyShareLink(path) {
+      navigator.clipboard?.writeText(location.origin + path);
+      alert('Copied share link: ' + path);
+    }
+
+    function rate(stars) {
+      document.getElementById('feedbackThanks').classList.remove('hidden');
+    }
+
+    function openPopup(force) {
+      if (popupShown && !force) return;
+      popupShown = true;
+      document.getElementById('mailingPopup').classList.remove('hidden');
+    }
+    function closePopup() {
+      document.getElementById('mailingPopup').classList.add('hidden');
+    }
+
+    // FR-20: Scroll trigger (no initial timer)
+    window.addEventListener('scroll', () => {
+      if (!popupShown && window.scrollY > 500) openPopup(false);
+    }, { passive: true });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closePopup();
+    });
+
+    // GSAP Motion with prefers-reduced-motion (UX-03)
+    window.addEventListener('load', () => {
+      if (!window.gsap || !window.ScrollTrigger) return;
+      gsap.registerPlugin(ScrollTrigger);
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('.reveal-up', {
+          y: 20, opacity: 0, duration: 0.45, stagger: 0.1, ease: 'power2.out',
+          scrollTrigger: { trigger: '#home', start: 'top 85%', once: true }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

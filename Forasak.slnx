@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Forasak.Application/Forasak.Application.csproj" />
+    <Project Path="src/Forasak.Domain/Forasak.Domain.csproj" />
+    <Project Path="src/Forasak.Infrastructure/Forasak.Infrastructure.csproj" />
+    <Project Path="src/Forasak.Web/Forasak.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Forasak.E2ETests/Forasak.E2ETests.csproj" />
+    <Project Path="tests/Forasak.IntegrationTests/Forasak.IntegrationTests.csproj" />
+    <Project Path="tests/Forasak.UnitTests/Forasak.UnitTests.csproj" />
+  </Folder>
+</Solution>

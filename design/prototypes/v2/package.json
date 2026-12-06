@@ -1,0 +1,1 @@
+{"name":"forasak-complete-prototype","version":"2.0.0","private":true,"type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"vite build","preview":"vite preview --host 0.0.0.0","demo":"node scripts/demo.mjs"},"devDependencies":{"vite":"^6.3.5"}}
