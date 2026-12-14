@@ -16,8 +16,9 @@ coverage/
 
 # Environment & Secrets (NEVER commit real secrets)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!**/.env.example
 appsettings.Local.json
 appsettings.Production.json
 *.pfx
@@ -44,6 +45,11 @@ uploads/
 wwwroot/uploads/
 logs/
 *.log
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
 
 # OS
 .DS_Store
@@ -52,4 +58,6 @@ desktop.ini
 
 # AI / Scratch
 .tmp/
+.cache/
+.turbo/
 *.bak

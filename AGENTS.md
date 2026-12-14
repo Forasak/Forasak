@@ -22,3 +22,14 @@ All AI coding agents (Google Antigravity, OpenAI Codex, and review agents) MUST 
 ## 4. Multi-Agent Collaboration & Git
 - Isolate concurrent work on feature branches or `git worktree`; use Conventional Commits.
 - Never fabricate test results, benchmarks, or URLs. Report blockers honestly.
+
+## 5. Figma and design handoff
+- Use the approved Figma file as the visual source of truth and record inspected node IDs in `docs/design/DESIGN_INVENTORY.md`.
+- Before design-to-code reads, load the Figma design-to-code guidance and request a screenshot with the initial context.
+- Reuse approved local assets; never commit temporary Figma asset URLs.
+- Treat `design/prototypes/v2/` as a reviewable prototype. Do not copy its localStorage, demo authentication, or query-string router into production.
+
+## 6. Phase boundaries and definition of done
+- Phase 04/05 work may update the prototype, handoff documentation, architecture foundation, contracts, and tests.
+- Do not start Phase 06 business slices, connect production services, apply remote migrations, deploy, or push without explicit approval.
+- Report conditional completion when the SRS/design approval gate, visual comparison evidence, or production infrastructure proof is still pending.

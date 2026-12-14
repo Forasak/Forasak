@@ -3,6 +3,10 @@
   <ItemGroup>
     <ProjectReference Include="..\Forasak.Application\Forasak.Application.csproj" />
     <ProjectReference Include="..\Forasak.Domain\Forasak.Domain.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -25,3 +25,6 @@
   - Subscribers & optional demographic answers: retained until user unsubscribes or requests deletion (`D-09`).
   - Feedback comments & Contact/Support inquiries: retained until deleted by Admin (`D-09`).
   - Team/Story consent records: maintained offline/WhatsApp by Forasak staff per SRS Section 5.3.
+# Remediation status (2026-12-14)
+
+The runtime configuration endpoints perform server-side key validation in local Development and reject unsafe URL schemes and invalid theme values. The development key is not a production identity solution. Production deployment remains blocked until the approved Identity provider, authorization policies, PostgreSQL audit log, secret management, and abuse protection are implemented and tested.
