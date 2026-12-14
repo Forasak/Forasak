@@ -1,0 +1,33 @@
+{
+  "name": "forasak-complete-prototype",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview --host 0.0.0.0",
+    "demo": "node scripts/demo.mjs"
+  },
+  "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "@tanstack/react-table": "^8.21.3",
+    "@vitejs/plugin-react": "^5.0.4",
+    "gsap": "^3.15.1",
+    "lucide-react": "latest",
+    "motion": "^15.0.2",
+    "react": "latest",
+    "react-dom": "latest",
+    "react-router-dom": "latest",
+    "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "tailwindcss": "latest",
+    "typescript": "latest",
+    "vite": "^6.3.5"
+  }
+}
