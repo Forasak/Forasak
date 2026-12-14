@@ -156,6 +156,13 @@ html[data-theme="dark"] .theme-page main [class*="text-[var(--brand-navy)]"] {
 html[data-theme="dark"] .theme-page main [class*="text-[var(--ink-muted)]"] {
   color: var(--theme-muted) !important;
 }
+html[data-theme="dark"] .theme-page .fs-landing {
+  background: var(--theme-page);
+  color: var(--theme-ink);
+}
+html[data-theme="dark"] .theme-page .fs-landing [class*="text-[#242222]"] {
+  color: var(--theme-ink) !important;
+}
 .reveal {
   opacity: 1;
   transform: translateY(0);
