@@ -1,19 +1,17 @@
-# Proposed Database Design
+# Database Design and Applied Supabase Baseline
 
-The database is a proposed Phase 05 reference, not an applied remote migration. PostgreSQL is used locally through Docker and is intended to be hosted by Supabase in a later approved environment.
+The database design is implemented through EF Core and applied to the configured Supabase PostgreSQL database. The migration baseline is `20261214221433_InitialSupabase`; future schema changes must be additive, reviewed migrations.
 
 ## Remediation amendment (2026-12-14)
 
 The authorized site-configuration module requires a versioned `cms.site_configurations` model (schema version, revision, draft/published state, JSONB payload, created/updated/published actor and timestamps) plus `cms.site_configuration_versions` for rollback history. Publishing must run in one transaction and use a concurrency token or revision predicate. The public API must project only the published row and return an ETag derived from the revision.
 
-The current local verification uses `FileSiteConfigurationStore` because Docker Desktop is unavailable and port 5432 has no listening PostgreSQL service. This file remains the PostgreSQL design contract; no file-backed result is represented as PostgreSQL integration evidence.
+The verified runtime uses `PostgresSiteConfigurationStore` against the Supabase pooler. No file-backed result is represented as PostgreSQL integration evidence.
 
 ## Schemas
 
-- `cms`: categories, media, team, content, news, stories, settings.
-- `engagement`: subscribers, feedback, inquiries.
-- `identity`: ASP.NET Core Identity tables.
-- `audit`: administrative actions and consent/audit records.
+- `forasak`: categories, media, team, content, news, stories, settings, engagement, and ASP.NET Core Identity tables represented by the current EF model.
+- Supabase-managed schemas (`auth`, `storage`, `realtime`, `vault`, and others) are not modified by the Forasak migration.
 
 ## Invariants
 

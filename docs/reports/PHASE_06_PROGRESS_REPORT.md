@@ -1,6 +1,6 @@
-# Phase 06 and 07 implementation report
+# Phase 06 and 07 implementation and Supabase integration report
 
-Updated 14 December 2026. This report records the implementation boundary; it does not replace stakeholder acceptance or PostgreSQL-backed integration evidence.
+Updated 15 December 2026. This report records implementation and live Supabase verification; it does not replace stakeholder acceptance or production operational approval.
 
 ## Implemented
 
@@ -9,7 +9,8 @@ Updated 14 December 2026. This report records the implementation boundary; it do
 - Real cookie-based administrator authentication with one `Admin` role, lockout policy, anti-forgery tokens, protected admin routes, rate-limited public writes, server validation, and secure upload limits.
 - PostgreSQL configuration store with draft, publish, revision history, optimistic revision checks, rollback, ETag support, and a development-only in-memory fallback when no connection string is supplied.
 - Frontend API integration for public content/detail routes, subscriptions, feedback, contact/support inquiries, admin login, admin dashboard/list data, and site configuration writes.
-- Initial PostgreSQL application-table migration script at `database/migrations/001_initial.sql`, plus development category/admin seeding. Identity tables are currently provisioned by EF `EnsureCreated`; a generated production migration including Identity must be produced before launch.
+- Generated EF Core migration `20261214221433_InitialSupabase` at `src/Forasak.Infrastructure/Persistence/Migrations/`, including application and ASP.NET Core Identity tables. It was reviewed as an idempotent SQL script and applied to Supabase without destructive statements.
+- Relational startup now uses `Database.MigrateAsync`; `EnsureCreatedAsync` is limited to the in-memory provider used by isolated development/tests.
 
 ## Verified commands and results
 
@@ -19,13 +20,15 @@ Updated 14 December 2026. This report records the implementation boundary; it do
 | `dotnet build --no-restore` | Passed, 0 warnings, 0 errors. |
 | `dotnet test --no-restore` | Passed: 5 total tests, including configuration publish/rollback and unsafe-value rejection. |
 | `npm run build` in `frontend` | Passed; TypeScript and Vite production build passed. |
+| `dotnet ef database update` | Passed; Supabase accepted `20261214221433_InitialSupabase`. |
+| Live Supabase schema inspection | Passed; 17 `forasak` tables, one EF history row, one Admin user, and five seeded categories verified. |
 | Runtime HTTP smoke test | Health/config/public writes passed; unauthenticated admin request returned 401. |
-| Runtime HTTPS auth smoke test | Login, `/auth/me`, admin summary, and protected draft config returned 200 with a seeded development admin. |
+| Runtime HTTPS Supabase smoke test | Login, `/auth/me`, admin summary/content, public subscription/feedback/inquiry writes, and authenticated draft content creation passed. |
+| Restart persistence smoke test | Passed; after application restart, migration startup reported no pending migrations and `codex-smoke` records remained available. |
 
 ## Remaining blockers
 
-- No PostgreSQL/Supabase connection was available in this execution, so persistent PostgreSQL integration, migration application, query plans, backup/restore, and Supabase propagation are not release-verified.
-- The checked-in SQL migration does not yet include the ASP.NET Identity tables; production migration generation/application remains blocked until the real database is available.
+- Supabase connectivity, schema creation, migration application, authentication, authorization, API persistence, and restart persistence are verified. Query-plan review, backup/restore rehearsal, and production monitoring remain operational tasks.
 - Team/news/story full admin CRUD UI and content editor UI remain incomplete; the backend currently exposes content CRUD and admin read/list workflows.
 - Email delivery, Supabase Storage, Google Analytics-after-consent, generated social preview image cards, CSV administration UI, and Playwright/browser accessibility/performance evidence remain to be completed or configured.
 - The current test projects still contain placeholder integration/E2E coverage; only the configuration unit tests added in this pass exercise business logic.
@@ -33,10 +36,8 @@ Updated 14 December 2026. This report records the implementation boundary; it do
 ## Local commands and URLs
 
 ```powershell
-docker compose up -d
-$env:ConnectionStrings__Forasak="Host=localhost;Port=5432;Database=forasak_dev;Username=forasak_app;Password=..."
-$env:Forasak__AdminEmail="admin@forasak.local"
-$env:Forasak__AdminPassword="Use-a-unique-12-plus-character-password"
+dotnet ef dbcontext info --project src/Forasak.Infrastructure/Forasak.Infrastructure.csproj --startup-project src/Forasak.Web/Forasak.Web.csproj --context ForasakDbContext
+dotnet ef database update --project src/Forasak.Infrastructure/Forasak.Infrastructure.csproj --startup-project src/Forasak.Web/Forasak.Web.csproj --context ForasakDbContext
 dotnet restore
 dotnet build
 dotnet test
@@ -51,4 +52,4 @@ npm run dev
 - Health: `https://localhost:7158/healthz`
 - Admin login: `http://localhost:5173/admin/login`
 
-Phase 06: **in progress, not complete**. Phase 07: **in progress, not complete**. The repository is not yet ready for stakeholder acceptance testing until the blockers above are resolved and verified against a real PostgreSQL/Supabase environment.
+Database integration for Phase 06/07: **verified against live Supabase**. Phase 06/07 overall: **in progress** because email delivery, Supabase Storage, analytics-after-consent, generated social cards, full CMS editor coverage, browser accessibility/performance evidence, query-plan review, and backup/restore rehearsal remain outside this verification pass.
