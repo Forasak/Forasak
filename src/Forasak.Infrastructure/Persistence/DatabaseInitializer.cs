@@ -17,7 +17,16 @@ public sealed class DatabaseInitializer(
 {
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        await db.Database.EnsureCreatedAsync(cancellationToken);
+        // Relational environments must use the reviewed EF Core migration history.
+        // The in-memory provider remains available only for isolated development/tests.
+        if (db.Database.IsRelational())
+        {
+            await db.Database.MigrateAsync(cancellationToken);
+        }
+        else
+        {
+            await db.Database.EnsureCreatedAsync(cancellationToken);
+        }
         await EnsureAdminAsync(cancellationToken);
         if (environment.IsDevelopment() && !await db.Categories.AnyAsync(cancellationToken))
         {
