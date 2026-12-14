@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
 import {
     BrowserRouter,
     Link,
@@ -10,7 +10,7 @@ import {
 } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Mail, Send, Star } from "lucide-react";
 import { AdminShell, Button, Modal, PublicShell, useLang } from "./components";
-import { mockServices } from "./services";
+import { apiServices } from "./services";
 import { ConfigProvider } from "./config/ConfigProvider";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 
@@ -22,17 +22,18 @@ const AdminGeneric = lazy(async () => ({ default: (await import("./pages")).Admi
 
 function AdminLogin() {
     const navigate = useNavigate();
+    const [error, setError] = useState("");
+    const [busy, setBusy] = useState(false);
     return (
         <div className="grid min-h-screen place-items-center bg-[var(--surface-mint)] p-5">
             <form
-                onSubmit={(event) => {
+                onSubmit={async (event) => {
                     event.preventDefault();
                     const form = new FormData(event.currentTarget);
-                    sessionStorage.setItem(
-                        "forasak.admin.key",
-                        String(form.get("adminKey") ?? ""),
-                    );
-                    navigate("/admin");
+                    setBusy(true); setError("");
+                    try { await apiServices.login(String(form.get("email")), String(form.get("password"))); sessionStorage.setItem("forasak.admin.authenticated", "1"); navigate("/admin"); }
+                    catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to sign in."); }
+                    finally { setBusy(false); }
                 }}
                 className="w-full max-w-md rounded-[32px] bg-white p-7 shadow-xl sm:p-10"
             >
@@ -41,21 +42,21 @@ function AdminLogin() {
                 </p>
                 <h1 className="mt-4 text-3xl font-extrabold">Welcome back</h1>
                 <p className="mt-3 leading-7 text-slate-500">
-                    Development access for the configuration API. The server
-                    validates the admin key; identity-provider authentication
-                    is still a backend dependency for production.
+                    Sign in with the administrator account configured on the server.
                 </p>
                 <label className="mt-7 grid gap-2 text-sm font-bold">
-                    Development admin API key
+                    Administrator email
                     <input
-                        name="adminKey"
-                        type="password"
+                        name="email"
+                        type="email"
                         required
                         className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none focus:border-[var(--brand-turquoise)]"
                     />
                 </label>
+                <label className="mt-4 grid gap-2 text-sm font-bold">Password<input name="password" type="password" required className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none focus:border-[var(--brand-turquoise)]" /></label>
+                {error && <p role="alert" className="mt-3 text-sm font-bold text-[#ad4044]">{error}</p>}
                 <Button type="submit" className="mt-6 w-full">
-                    Continue <ArrowLeft size={17} />
+                    {busy ? "Signing in…" : "Sign in"} <ArrowLeft size={17} />
                 </Button>
             </form>
         </div>
@@ -101,7 +102,7 @@ function SubscribeModal({
                         setError("");
                         const form = new FormData(event.currentTarget);
                         try {
-                            await mockServices.subscribe(String(form.get("email")));
+                            await apiServices.subscribe(String(form.get("email")), form.get("consent") === "on");
                             setSent(true);
                         } catch (submissionError) {
                             setError(submissionError instanceof Error ? submissionError.message : "Unable to subscribe.");
@@ -176,7 +177,7 @@ function FeedbackModal({
                         setError("");
                         const form = new FormData(event.currentTarget);
                         try {
-                            await mockServices.submitFeedback(rating, String(form.get("message") ?? ""));
+                            await apiServices.submitFeedback(rating, String(form.get("message") ?? ""));
                             setSent(true);
                         } catch (submissionError) {
                             setError(submissionError instanceof Error ? submissionError.message : "Unable to send feedback.");
@@ -262,7 +263,7 @@ function AppRouter() {
             <>
                 {location.pathname === "/admin/login" ? (
                     <AdminLogin />
-                ) : !sessionStorage.getItem("forasak.admin.key") ? (
+                ) : !sessionStorage.getItem("forasak.admin.authenticated") ? (
                     <Navigate to={`/admin/login?lang=${lang}`} replace />
                 ) : (
                     <AdminShell lang={lang}>
@@ -318,6 +319,14 @@ function AppRouter() {
     );
 }
 
+function ScrollToTop() {
+    const location = useLocation();
+    useLayoutEffect(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    }, [location.pathname, location.search]);
+    return null;
+}
+
 function AdminRoute({ lang }: { lang: "ar" | "en" }) {
     const { type, id } = requireParams();
     if (id) return <AdminGeneric type={`${type} editor`} />;
@@ -336,6 +345,7 @@ export default function App() {
         <ErrorBoundary>
             <ConfigProvider>
                 <BrowserRouter>
+                    <ScrollToTop />
                     <AppRouter />
                 </BrowserRouter>
             </ConfigProvider>

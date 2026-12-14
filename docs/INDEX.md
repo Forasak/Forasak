@@ -1,6 +1,6 @@
 # Forasak Engineering Documentation Index
 
-> **Status**: Workspace Initialized + Prototype V2 Integrated (`design/prototypes/v2/`)
+> **Status**: Frontend migrated to `frontend/`; production business logic remains Phase 06
 > **Source of Truth**: `Forasak_SRS_v0_8.docx` (Draft, pending formal joint approval by Mariam Eid and Lead Developer)
 
 ## 1. Project Management (`docs/project-management/`)
@@ -40,6 +40,11 @@
 - [SQL Scripts (`database/scripts/`)](../database/scripts/) & [Benchmarks (`database/benchmarks/`)](../database/benchmarks/)
 
 ## 5. UI/UX Design & Prototypes (`docs/design/`, `design/`)
+- [Figma Design Inventory](design/DESIGN_INVENTORY.md)
+- [Figma Design Handoff](design/DESIGN_HANDOFF.md)
+- [Figma Design Tokens](design/DESIGN_TOKENS.md)
+- [Requirements ↔ Figma Traceability](design/REQUIREMENTS_DESIGN_TRACEABILITY.md)
+- [Motion Guidelines](design/MOTION_GUIDELINES.md)
 - [Prototype V2 Technical & UI/UX Review](design/PROTOTYPE_V2_REVIEW.md)
 - [Design System (Aligned with Prototype V2)](design/DESIGN_SYSTEM.md)
 - [UI/UX Design & Motion Specification](design/DESIGN_SPECIFICATION.md)
@@ -55,3 +60,12 @@
 - [Local Development Setup](deployment/LOCAL_DEVELOPMENT_SETUP.md)
 - [Technical PoC Plan & Feasibility Log](deployment/TECHNICAL_POC_PLAN.md)
 - [Operations, Deployment & Free-Tier Cost Analysis](deployment/OPERATIONS_AND_COST_ANALYSIS.md)
+
+## 7. Phase 05 Handoff
+- [Repository Audit](reports/REPOSITORY_AUDIT.md)
+- [Software Design Specification](SDS/Forasak_SDS_v1.0.md)
+- [Architecture Diagrams](architecture/diagrams/README.md)
+- [Proposed API Specification](api/API_SPECIFICATION.md)
+- [Proposed OpenAPI](api/openapi.yaml)
+- [Proposed Database Design](database/DATABASE_DESIGN.md)
+- [Phase 06 Implementation Plan](roadmap/PHASE_06_IMPLEMENTATION_PLAN.md)

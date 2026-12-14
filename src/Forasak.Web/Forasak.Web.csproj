@@ -3,6 +3,9 @@
   <ItemGroup>
     <ProjectReference Include="..\Forasak.Application\Forasak.Application.csproj" />
     <ProjectReference Include="..\Forasak.Infrastructure\Forasak.Infrastructure.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
   </ItemGroup>
 
   <PropertyGroup>

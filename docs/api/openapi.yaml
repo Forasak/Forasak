@@ -1,0 +1,176 @@
+openapi: 3.1.0
+info:
+  title: Forasak API
+  version: 1.0.0-draft
+  description: Remediation contract. Site configuration endpoints are implemented locally with a development persistence adapter; PostgreSQL and production identity remain pending.
+servers:
+  - url: https://example.invalid/api/v1
+paths:
+  /content:
+    get:
+      summary: List published content
+      operationId: listContent
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 12 } }
+        - { name: category, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Published content page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageOfContent' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /content/{slug}:
+    get:
+      summary: Get one published content item
+      operationId: getContent
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Published content item
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContentItem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /subscribers:
+    post:
+      summary: Subscribe an email address
+      operationId: subscribe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubscriberRequest' }
+      responses:
+        '201': { description: Subscription accepted }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /site-config:
+    get:
+      summary: Get published public site configuration
+      operationId: getPublishedSiteConfiguration
+      responses:
+        '200':
+          description: Published configuration
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SiteConfiguration' }
+        '304': { description: Not modified }
+  /admin/site-config:
+    get:
+      summary: Get the authenticated administrator draft configuration
+      operationId: getSiteConfigurationDraft
+      security: [{ AdminDevelopmentKey: [] }]
+      responses:
+        '200':
+          description: Draft configuration
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SiteConfiguration' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /admin/site-config/draft:
+    post:
+      summary: Validate and save a draft configuration
+      operationId: saveSiteConfigurationDraft
+      security: [{ AdminDevelopmentKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SiteConfiguration' }
+      responses:
+        '200': { description: Draft saved }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /admin/site-config/publish:
+    post:
+      summary: Publish the validated draft configuration
+      operationId: publishSiteConfiguration
+      security: [{ AdminDevelopmentKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SiteConfiguration' }
+      responses:
+        '200': { description: Configuration published }
+        '401': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /admin/site-config/rollback/{revision}:
+    post:
+      summary: Roll back to a previous published revision
+      operationId: rollbackSiteConfiguration
+      security: [{ AdminDevelopmentKey: [] }]
+      parameters:
+        - { name: revision, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SiteConfiguration' }
+      responses:
+        '200': { description: Configuration rolled back }
+        '401': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    AdminDevelopmentKey:
+      type: apiKey
+      in: header
+      name: X-Forasak-Admin-Key
+  responses:
+    Problem:
+      description: RFC 9457 Problem Details
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+  schemas:
+    ContentItem:
+      type: object
+      required: [slug, title, summary, category]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        category: { type: string }
+        publishedAt: { type: string, format: date-time }
+    PageOfContent:
+      type: object
+      required: [items, page, pageSize, totalItems]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/ContentItem' } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalItems: { type: integer }
+    SubscriberRequest:
+      type: object
+      required: [email, consent]
+      properties:
+        email: { type: string, format: email, maxLength: 320 }
+        consent: { type: boolean, const: true }
+        ageRange: { type: string, nullable: true }
+    SiteConfiguration:
+      type: object
+      required: [schemaVersion, revision, theme, typography, navigation, communication, motion]
+      properties:
+        schemaVersion: { type: integer, const: 1 }
+        revision: { type: integer, minimum: 1 }
+        state: { type: string, enum: [draft, published] }
+        theme: { type: object, additionalProperties: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' } }
+        typography: { type: object, additionalProperties: { type: string } }
+        navigation: { type: object }
+        communication: { type: object }
+        motion: { type: object }
+    ProblemDetails:
+      type: object
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }

@@ -232,7 +232,7 @@ export function ScrollJourney({ lang }: { lang: Lang }) {
                                 className="scroll-mt-28 overflow-hidden rounded-[30px] border border-white/10 bg-white/[.06] p-3 sm:p-5"
                             >
                                 <div className="grid gap-6 md:grid-cols-[.92fr_1.08fr] md:items-stretch">
-                                    <div className={`flex min-h-[320px] flex-col justify-between rounded-[22px] p-6 sm:p-8 ${chapter.tone}`}>
+                                    <div className={`contrast-surface flex min-h-[320px] flex-col justify-between rounded-[22px] p-6 sm:p-8 ${chapter.tone}`}>
                                         <div className="flex items-center justify-between">
                                             <span className={`font-mono text-sm font-bold ${chapter.accent}`}>{chapter.number}</span>
                                             <ArrowDown className={`rotate-[-45deg] ${chapter.accent}`} size={20} />

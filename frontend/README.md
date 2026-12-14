@@ -1,6 +1,6 @@
 # Forasak — frontend
 
-This is the existing Forasak React + TypeScript + Tailwind frontend, migrated from the design prototype into a dedicated application. It uses local brand media, typed development data/services, responsive Arabic RTL and English LTR layouts, public and admin route surfaces, GSAP/ScrollTrigger reveals, Motion-ready feature boundaries, and reduced-motion support.
+This is the Forasak React + TypeScript + Tailwind frontend. It uses local brand media, API-backed public/admin workflows, responsive Arabic RTL and English LTR layouts, GSAP/ScrollTrigger reveals, and reduced-motion support.
 
 ## Run locally
 
@@ -27,11 +27,10 @@ npm run preview
 - `src/pages.tsx` — public and admin screen implementations.
 - `src/types.ts` — typed domain and submission models.
 - `src/features/administration/` — TanStack Table and Recharts-backed admin views.
-- `src/data.ts` — bilingual mock content.
-- `src/services.ts` — asynchronous mock service boundary.
+- `src/services.ts` — API client for published content, engagement, authentication and admin data.
 - `src/index.css` — Tailwind entry, tokens, motion, and reduced-motion behavior.
 - `public/media/` — official local logo, illustrations, and sample PDFs.
 
 ## Boundary
 
-Mock services are intentionally local and are not production API implementations. Site appearance configuration is wired to the development API; authentication, content persistence, email delivery, uploads, database writes, analytics consent loading and real integrations remain Phase 06/backend dependencies.
+The frontend expects the ASP.NET Core API at `/api/v1`; Vite proxies this path to `http://localhost:5180` during development. The backend must be configured with PostgreSQL for persistence. The local no-connection fallback is intentionally non-persistent and is not a production mode.

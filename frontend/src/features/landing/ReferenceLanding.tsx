@@ -1,9 +1,11 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, Play, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { categories, content, stories } from "../../data";
+import { categories } from "../../data";
+import { apiServices } from "../../services";
+import type { ContentItem, StoryItem } from "../../types";
 import { Button, pick, useReducedMotion } from "../../components";
 import { useSiteConfig } from "../../config/ConfigProvider";
 import type { Lang } from "../../types";
@@ -64,7 +66,7 @@ const faqs: Array<{ q: [string, string]; a: [string, string] }> = [
     },
     {
         q: ["ما الذي أجده في فرصك؟", "What can I find on Forasak?"],
-        a: [`تجد حاليًا ${content.length} موارد منشورة بين الجلسات والورش والكورسات والمقالات والأدلة.`, `There are currently ${content.length} published resources across sessions, workshops, courses, articles and guides.`],
+        a: ["تجد موارد منشورة بين الجلسات والورش والكورسات والمقالات والأدلة.", "Find published sessions, workshops, courses, articles and guides."],
     },
     {
         q: ["هل يمكنني استخدام الموقع بالعربية والإنجليزية؟", "Can I use the site in Arabic and English?"],
@@ -78,6 +80,9 @@ export function ReferenceLanding({ lang, onSubscribe }: { lang: Lang; onSubscrib
     const { config } = useSiteConfig();
     const [activeFaq, setActiveFaq] = useState(0);
     const [activeMode, setActiveMode] = useState("learn");
+    const [content, setContent] = useState<ContentItem[]>([]);
+    const [stories, setStories] = useState<StoryItem[]>([]);
+    useEffect(() => { void apiServices.listContent().then(setContent); void apiServices.listStories().then(setStories); }, []);
 
     useLayoutEffect(() => {
         const root = rootRef.current;
@@ -90,33 +95,36 @@ export function ReferenceLanding({ lang, onSubscribe }: { lang: Lang; onSubscrib
             gsap.fromTo("[data-fs-hero-image]", { scale: 1.12, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 1.4, ease: "power3.out" });
             gsap.to("[data-fs-hero-image]", { scale: 1.08, yPercent: 8, ease: "none", scrollTrigger: { trigger: "[data-fs-hero]", start: "top top", end: "bottom top", scrub: 1, invalidateOnRefresh: true } });
 
-            const track = root.querySelector<HTMLElement>("[data-fs-pain-track]");
             const problem = root.querySelector<HTMLElement>("[data-fs-problem]");
-            if (track && problem) {
+            const viewport = root.querySelector<HTMLElement>("[data-fs-pain-viewport]");
+            const track = root.querySelector<HTMLElement>("[data-fs-pain-track]");
+            const cards = gsap.utils.toArray<HTMLElement>("[data-fs-pain-card]", root);
+            if (problem && viewport && track && cards.length) {
                 media.add("(min-width: 768px)", () => {
-                    const distance = () => Math.max(0, track.scrollWidth - problem.clientWidth + 48);
-                    const isArabic = lang === "ar";
-                    gsap.fromTo(track, {
-                        x: () => isArabic ? distance() : 0,
-                    }, {
-                        x: () => isArabic ? 0 : -distance(),
-                        ease: "none",
-                        scrollTrigger: {
+                    const distance = () => Math.max(0, track.scrollWidth - viewport.clientWidth + 48);
+                    const startX = () => viewport.clientWidth + 32;
+                    const endX = () => -distance();
+                    gsap.fromTo(track, { x: startX }, { x: endX, ease: "none", scrollTrigger: {
+                        trigger: problem,
+                        start: "top top",
+                        end: () => `+=${Math.max(1900, track.scrollWidth + viewport.clientWidth)}`,
+                        scrub: 0.9,
+                        pin: true,
+                        anticipatePin: 1,
+                        invalidateOnRefresh: true,
+                    }});
+                    gsap.fromTo(cards,
+                        { autoAlpha: 0.18, y: 46 },
+                        { autoAlpha: 1, y: 0, ease: "none", stagger: 0.12, scrollTrigger: {
                             trigger: problem,
                             start: "top top",
-                            end: () => `+=${Math.max(1100, distance() * 1.8)}`,
-                            scrub: 0.7,
-                            pin: problem,
-                            pinType: "fixed",
-                            pinSpacing: true,
-                            anticipatePin: 1,
+                            end: () => `+=${Math.max(1900, track.scrollWidth + viewport.clientWidth)}`,
+                            scrub: 0.75,
                             invalidateOnRefresh: true,
-                            fastScrollEnd: true,
-                        },
-                    });
+                        }},
+                    );
                 });
             }
-            gsap.fromTo("[data-fs-pain-card]", { y: 55, autoAlpha: 0 }, { y: 0, autoAlpha: 1, ease: "none", scrollTrigger: { trigger: "[data-fs-problem]", start: "top top", end: "+=360", scrub: 0.6, invalidateOnRefresh: true } });
             gsap.fromTo("[data-fs-how-card]", { y: 100, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.15, ease: "power3.out", scrollTrigger: { trigger: "[data-fs-how]", start: "top 72%" } });
             gsap.fromTo("[data-fs-big-title]", { yPercent: 20, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: "[data-fs-big-title]", start: "top 82%", invalidateOnRefresh: true } });
             window.addEventListener("load", refresh, { once: true });
@@ -130,7 +138,7 @@ export function ReferenceLanding({ lang, onSubscribe }: { lang: Lang; onSubscrib
     }, [config.motion.enabled, lang, reducedMotion]);
 
     const modeContent = activeMode === "prepare" ? content.filter((item) => item.type === "workshops" || item.type === "guides") : activeMode === "connect" ? stories : content.filter((item) => item.type === "sessions" || item.type === "courses");
-    const orderedPainCards = lang === "ar" ? [...painCards].reverse() : painCards;
+    const orderedPainCards = painCards;
 
     return (
         <div ref={rootRef} className="fs-landing overflow-x-clip bg-[#f0ece8] text-[#242222]">
@@ -147,7 +155,7 @@ export function ReferenceLanding({ lang, onSubscribe }: { lang: Lang; onSubscrib
                         </div>
                     </div>
                     <div data-fs-hero-copy className="max-w-lg lg:justify-self-end">
-                        <p className="text-lg leading-8 text-white/80 sm:text-xl"><ScrollWords text={lang === "ar" ? "فُرصك تحوّل البحث عن الفرص إلى رحلة واضحة تتحرك فيها بالمعرفة، الاستعداد، والتواصل." : "Forasak turns the search for opportunities into a clear journey powered by knowledge, preparation and connection."} /></p>
+                        <p className="text-lg leading-8 text-white/80 sm:text-xl"><ScrollWords animateOnScroll={false} text={lang === "ar" ? "فُرصك تحوّل البحث عن الفرص إلى رحلة واضحة تتحرك فيها بالمعرفة، الاستعداد، والتواصل." : "Forasak turns the search for opportunities into a clear journey powered by knowledge, preparation and connection."} /></p>
                         <div className="mt-7 flex flex-wrap gap-3">
                             <Button className="bg-[var(--brand-yellow)] font-extrabold hover:bg-[#ffc264]" onClick={() => { const target = document.getElementById("fs-problem"); if (!target) return; window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY, behavior: reducedMotion ? "auto" : "smooth" }); }}>{lang === "ar" ? "ابدأ رحلتك" : "START YOUR JOURNEY"} <ArrowLeft size={18} /></Button>
                             <Link to={`/content?lang=${lang}`} className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-white px-5 font-extrabold text-[var(--brand-navy)] transition hover:-translate-y-1">{lang === "ar" ? "استكشف المحتوى" : "EXPLORE CONTENT"} <ArrowUpRight size={18} /></Link>
@@ -157,16 +165,22 @@ export function ReferenceLanding({ lang, onSubscribe }: { lang: Lang; onSubscrib
                 </div>
             </section>
 
-            <section id="fs-problem" ref={(element) => { if (element) element.dataset.fsProblem = "true"; }} data-fs-problem className="relative min-h-[100svh] bg-black py-28 text-white md:py-0 md:flex md:items-center">
-                <div className="w-full overflow-hidden">
-                    <div className="mx-auto mb-12 max-w-[1240px] px-6 sm:px-10 md:mb-16"><p className="fs-kicker text-[var(--brand-yellow)]">{lang === "ar" ? "لماذا نحتاج إلى قصة؟" : "WHY A JOURNEY MATTERS"}</p><h2 className="fs-display mt-4 max-w-4xl text-[clamp(3.8rem,8vw,8rem)]">{lang === "ar" ? "لا تجعل الفرصة تبدو أبعد مما هي." : <>DON'T LET THE<br /><span className="text-[var(--brand-yellow)]">OPPORTUNITY</span><br />FEEL FAR AWAY.</>}</h2></div>
-                    <div data-fs-pain-track dir="ltr" className="flex w-max gap-5 px-6 sm:px-10">
-                        {orderedPainCards.map((card) => <article key={card.title[0]} dir={lang} data-fs-pain-card className={`fs-pain-card ${card.rotate}`}><div><p className="font-mono text-sm text-black/60">FORASAK / 0{painCards.indexOf(card) + 1}</p><h3 className="fs-display mt-5 text-4xl text-black sm:text-5xl"><ScrollWords text={choose(card.title, lang)} /></h3></div><p className="max-w-sm text-lg font-bold leading-8 text-black/75"><ScrollWords text={choose(card.body, lang)} /></p></article>)}
+            <section id="fs-problem" data-fs-problem className="relative min-h-[100svh] bg-black text-white md:flex md:items-center">
+                <div dir="ltr" className="mx-auto grid w-full max-w-[1240px] gap-10 px-6 py-28 sm:px-10 md:grid-cols-[.78fr_1.22fr] md:items-start md:pb-14 md:pt-32">
+                    <div data-fs-problem-copy dir={lang} className="max-w-3xl md:pt-3">
+                        <p className="fs-kicker text-[var(--brand-yellow)]">{lang === "ar" ? "لماذا نحتاج إلى قصة؟" : "WHY A JOURNEY MATTERS"}</p>
+                        <h2 className="fs-display mt-4 max-w-4xl text-[clamp(3.8rem,8vw,8rem)]">{lang === "ar" ? "لا تجعل الفرصة تبدو أبعد مما هي." : <>DON'T LET THE<br /><span className="text-[var(--brand-yellow)]">OPPORTUNITY</span><br />FEEL FAR AWAY.</>}</h2>
+                        <p className="mt-8 max-w-md text-base font-bold leading-8 text-white/55">{lang === "ar" ? "مرّر لترى كيف تتحول الحيرة إلى خطوة واحدة واضحة في كل مرة." : "Scroll through the friction, one clear step at a time."}</p>
+                    </div>
+                    <div data-fs-pain-viewport className="relative mt-4 flex min-h-[440px] items-center overflow-hidden md:mt-8 md:min-h-[520px]">
+                        <div data-fs-pain-track className="flex w-max gap-5">
+                            {orderedPainCards.map((card) => <article key={card.title[0]} dir={lang} data-fs-pain-card className={`fs-pain-card ${card.rotate}`}><div><p className="font-mono text-sm text-black/60">FORASAK / 0{painCards.indexOf(card) + 1}</p><h3 className="fs-display mt-5 text-4xl text-black sm:text-5xl">{choose(card.title, lang)}</h3></div><p className="max-w-sm text-lg font-bold leading-8 text-black/75">{choose(card.body, lang)}</p></article>)}
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <section className="relative bg-[#f0ece8] px-6 py-32 sm:px-10 sm:py-44"><div className="mx-auto max-w-[1120px] text-center"><p className="fs-kicker text-[var(--brand-deep)]">{lang === "ar" ? "رحلة تستحق أن تبدأ" : "A JOURNEY WORTH STARTING"}</p><h2 data-fs-big-title className="fs-display mt-7 text-[clamp(4.3rem,11vw,11.5rem)] leading-[.8]"><ScrollWords lineByLine text={lang === "ar" ? "خطوات توصلك للفرصة" : "STEPS THAT KEEP YOU MOVING"} /></h2><div className="mx-auto mt-12 flex max-w-xl items-center justify-center gap-3 text-[var(--brand-deep)]"><Sparkles size={26} /><ScrollWords className="font-bold" text={lang === "ar" ? "مرّر لتكتشف الطريق" : "SCROLL TO DISCOVER THE WAY"} /><Sparkles size={26} /></div></div></section>
+            <section className="fs-paper-cut relative bg-[#f0ece8] px-6 py-32 sm:px-10 sm:py-44"><div className="mx-auto max-w-[1120px] text-center"><p className="fs-kicker text-[var(--brand-deep)]">{lang === "ar" ? "رحلة تستحق أن تبدأ" : "A JOURNEY WORTH STARTING"}</p><h2 data-fs-big-title className="fs-display mt-7 text-[clamp(4.3rem,11vw,11.5rem)] leading-[.8]"><ScrollWords lineByLine text={lang === "ar" ? "خطوات توصلك للفرصة" : "STEPS THAT KEEP YOU MOVING"} /></h2><div className="mx-auto mt-12 flex max-w-xl items-center justify-center gap-3 text-[var(--brand-deep)]"><Sparkles size={26} /><ScrollWords className="font-bold" text={lang === "ar" ? "مرّر لتكتشف الطريق" : "SCROLL TO DISCOVER THE WAY"} /><Sparkles size={26} /></div></div></section>
 
             <section className="bg-[#f0ece8] px-6 pb-28 sm:px-10"><div className="mx-auto max-w-[1240px]"><p className="fs-kicker text-[var(--brand-deep)]">{lang === "ar" ? "مسارات تبدأ منها" : "PATHS TO START WITH"}</p><div className="mt-8 grid gap-4 md:grid-cols-4">{categories.slice(0, 4).map((category, index) => <Link key={category.id} to={`/content?filter=${category.id}&lang=${lang}`} className={`fs-tilt-card ${index % 2 ? "fs-tilt-card-reverse" : ""}`}><img src={`/media/${content[index % content.length].image}`} alt="" /><div className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" /><h3 className="fs-display absolute bottom-5 start-5 text-3xl text-white">{pick([category.ar, category.en], lang)}</h3></Link>)}</div></div></section>
 
@@ -176,7 +190,7 @@ export function ReferenceLanding({ lang, onSubscribe }: { lang: Lang; onSubscrib
 
             <section className="relative bg-[#f0ece8] px-6 py-28 sm:px-10 sm:py-36"><div className="mx-auto grid max-w-[1120px] gap-12 lg:grid-cols-[.8fr_1.2fr]"><div><p className="fs-kicker text-[var(--brand-deep)]">{lang === "ar" ? "أسئلة شائعة" : "FREQUENTLY ASKED"}</p><h2 className="fs-display mt-5 text-[clamp(4rem,8vw,8rem)]"><ScrollWords lineByLine text={lang === "ar" ? "كل ما تحتاجه لتبدأ" : "EVERYTHING YOU NEED TO BEGIN"} /></h2></div><div className="border-y-2 border-[#242222]/20">{faqs.map((faq, index) => <div key={faq.q[0]} className="border-b border-[#242222]/20 last:border-b-0"><button type="button" aria-expanded={activeFaq === index} onClick={() => setActiveFaq(activeFaq === index ? -1 : index)} className="flex w-full items-center justify-between gap-4 py-6 text-start text-xl font-extrabold"><span>{choose(faq.q, lang)}</span><ChevronDown className={`shrink-0 text-[var(--brand-deep)] transition ${activeFaq === index ? "rotate-180" : ""}`} /></button>{activeFaq === index && <p className="max-w-2xl pb-6 text-lg leading-8 text-[#242222]/70">{choose(faq.a, lang)}</p>}</div>)}</div></div></section>
 
-            <section className="bg-[var(--brand-turquoise)] px-6 py-28 text-[var(--brand-navy)] sm:px-10 sm:py-36"><div className="mx-auto max-w-[1120px] text-center"><p className="fs-kicker text-[var(--brand-deep)]">{lang === "ar" ? "ابدأ الآن" : "START TODAY"}</p><h2 className="fs-display mt-5 text-[clamp(4rem,9vw,9rem)]"><ScrollWords lineByLine text={lang === "ar" ? "فرصتك تبدأ هنا" : "YOUR NEXT OPPORTUNITY STARTS HERE"} /></h2><Button className="mt-10 bg-[var(--brand-navy)] text-white hover:bg-[#273650]" onClick={onSubscribe}>{lang === "ar" ? "ابقَ قريبًا" : "STAY CLOSE TO OPPORTUNITY"} <ArrowLeft size={18} /></Button><div className="mt-8 flex items-center justify-center gap-2 text-sm font-bold"><Play size={15} fill="currentColor" />{lang === "ar" ? "مرّر، تعلّم، وتحرّك" : "SCROLL, LEARN, MOVE"}</div></div></section>
+            <section data-fs-cta className="relative overflow-hidden bg-[var(--brand-turquoise)] px-6 py-28 text-[var(--brand-navy)] sm:px-10 sm:py-36"><div className="pointer-events-none absolute -end-28 top-10 size-80 rounded-full border-[36px] border-white/15" /><div className="mx-auto max-w-[1120px] text-center"><p className="fs-kicker text-[var(--brand-deep)]">{lang === "ar" ? "ابدأ الآن" : "START TODAY"}</p><h2 className="fs-display relative mt-5 text-[clamp(4rem,9vw,9rem)]"><ScrollWords lineByLine text={lang === "ar" ? "فرصتك تبدأ هنا" : "YOUR NEXT OPPORTUNITY STARTS HERE"} /></h2><Button className="relative mt-10 bg-[var(--brand-navy)] text-white hover:bg-[#273650]" onClick={onSubscribe}>{lang === "ar" ? "ابقَ قريبًا" : "STAY CLOSE TO OPPORTUNITY"} <ArrowLeft size={18} /></Button><div className="relative mt-8 flex items-center justify-center gap-2 text-sm font-bold"><Play size={15} fill="currentColor" />{lang === "ar" ? "مرّر، تعلّم، وتحرّك" : "SCROLL, LEARN, MOVE"}</div></div></section>
         </div>
     );
 }

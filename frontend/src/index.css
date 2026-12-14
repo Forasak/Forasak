@@ -78,6 +78,10 @@ html[data-theme="dark"] {
   --theme-ink: #f5f8fa;
   --theme-muted: #b8c7d0;
   --theme-border: rgba(255, 255, 255, .15);
+  --surface-mint: #12313a;
+  --surface-page: #07111f;
+  --ink-muted: #b8c7d0;
+  --border-color: rgba(255, 255, 255, .15);
 }
 
 * {
@@ -121,11 +125,15 @@ a {
   animation: page-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .glass-nav {
-  background: color-mix(in srgb, var(--theme-surface) 62%, transparent);
-  border-bottom: 1px solid var(--theme-border);
+  background: color-mix(in srgb, var(--brand-turquoise) 18%, var(--theme-surface));
+  border-color: color-mix(in srgb, var(--brand-turquoise) 38%, var(--theme-border));
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   backdrop-filter: blur(22px) saturate(160%);
   box-shadow: 0 12px 30px rgba(7, 17, 31, .08);
+}
+.glass-nav-home {
+  background: color-mix(in srgb, var(--brand-turquoise) 24%, rgba(8, 15, 26, .78));
+  border-color: color-mix(in srgb, var(--brand-turquoise) 48%, rgba(255, 255, 255, .18));
 }
 .nav-visible {
   transform: translateY(0);
@@ -138,8 +146,21 @@ a {
   pointer-events: none;
 }
 html[data-theme="dark"] .glass-nav {
-  background: color-mix(in srgb, #101d2e 66%, transparent);
+  background: color-mix(in srgb, var(--brand-turquoise) 17%, #101d2e);
   box-shadow: 0 14px 36px rgba(0, 0, 0, .26);
+}
+html[data-theme="dark"] .glass-nav-home {
+  background: color-mix(in srgb, var(--brand-turquoise) 22%, #07111f);
+}
+html[data-theme="dark"] .fs-modal-panel h2,
+html[data-theme="dark"] .fs-modal-panel [class*="text-[var(--brand-navy)]"] {
+  color: var(--theme-ink) !important;
+}
+html[data-theme="dark"] .fs-modal-panel input,
+html[data-theme="dark"] .fs-modal-panel textarea {
+  background: #0c1929 !important;
+  border-color: var(--theme-border) !important;
+  color: var(--theme-ink) !important;
 }
 html[data-theme="dark"] .theme-page main [class*="bg-white"] {
   background-color: var(--theme-surface) !important;
@@ -156,12 +177,38 @@ html[data-theme="dark"] .theme-page main [class*="text-[var(--brand-navy)]"] {
 html[data-theme="dark"] .theme-page main [class*="text-[var(--ink-muted)]"] {
   color: var(--theme-muted) !important;
 }
+html[data-theme="dark"] .theme-page main > :not(.fs-landing) .bg-white,
+html[data-theme="dark"] .theme-page main > :not(.fs-landing).bg-white {
+  background-color: var(--theme-surface) !important;
+  color: var(--theme-ink);
+}
+html[data-theme="dark"] .theme-page main > :not(.fs-landing) input,
+html[data-theme="dark"] .theme-page main > :not(.fs-landing) textarea,
+html[data-theme="dark"] .theme-page main > :not(.fs-landing) select {
+  background-color: #0c1929 !important;
+  border-color: var(--theme-border) !important;
+  color: var(--theme-ink) !important;
+}
+html[data-theme="dark"] .theme-page main > :not(.fs-landing) [class*="border-slate"],
+html[data-theme="dark"] .theme-page main > :not(.fs-landing) [class*="border-[var(--brand-navy)]"] {
+  border-color: var(--theme-border) !important;
+}
+html[data-theme="dark"] .theme-page main > :not(.fs-landing) [class*="bg-[var(--surface-mint)]"] {
+  background-color: #12313a !important;
+}
 html[data-theme="dark"] .theme-page .fs-landing {
   background: var(--theme-page);
   color: var(--theme-ink);
 }
 html[data-theme="dark"] .theme-page .fs-landing [class*="text-[#242222]"] {
   color: var(--theme-ink) !important;
+}
+html[data-theme="dark"] .theme-page .contrast-surface,
+html[data-theme="dark"] .theme-page .contrast-surface * {
+  color: #1b263b !important;
+}
+html[data-theme="dark"] .theme-page main .contrast-surface [class*="text-[var(--brand-navy)]"] {
+  color: #1b263b !important;
 }
 .reveal {
   opacity: 1;
@@ -193,6 +240,17 @@ html[data-theme="dark"] .theme-page .fs-landing [class*="text-[#242222]"] {
   from { transform: translate3d(-2%, 0, 0); }
   to { transform: translate3d(2%, -1%, 0); }
 }
+@keyframes modal-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modal-pop-in {
+  from { opacity: 0; transform: translateY(18px) scale(.96) rotate(-1deg); }
+  to { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+.fs-modal-backdrop { animation: modal-backdrop-in 220ms ease-out both; }
+.fs-modal-panel { animation: modal-pop-in 420ms cubic-bezier(.2,.85,.25,1.15) both; }
+.fs-footer-word { display: inline-block; will-change: transform, opacity; }
 
 [data-motion-preset="off"] .motion-orb,
 [data-motion-preset="minimal"] .motion-orb,
@@ -276,6 +334,22 @@ html[dir="rtl"] .fs-kicker {
   box-shadow: 10px 12px 0 var(--brand-deep);
   padding: 28px;
 }
+.fs-paper-cut {
+  position: relative;
+  isolation: isolate;
+}
+.fs-paper-cut::before {
+  position: absolute;
+  z-index: 2;
+  top: -42px;
+  right: 0;
+  left: 0;
+  height: 56px;
+  background: var(--fs-paper);
+  content: "";
+  clip-path: polygon(0 22%, 2% 10%, 4% 23%, 6% 18%, 8% 30%, 10% 16%, 12% 25%, 14% 12%, 16% 28%, 18% 17%, 20% 30%, 22% 14%, 24% 23%, 26% 12%, 28% 29%, 30% 16%, 32% 27%, 34% 13%, 36% 24%, 38% 15%, 40% 30%, 42% 18%, 44% 24%, 46% 14%, 48% 28%, 50% 16%, 52% 25%, 54% 13%, 56% 29%, 58% 17%, 60% 26%, 62% 14%, 64% 29%, 66% 18%, 68% 25%, 70% 13%, 72% 27%, 74% 16%, 76% 30%, 78% 18%, 80% 26%, 82% 15%, 84% 28%, 86% 17%, 88% 25%, 90% 12%, 92% 29%, 94% 18%, 96% 25%, 98% 11%, 100% 23%, 100% 100%, 0 100%);
+  pointer-events: none;
+}
 .fs-tilt-card {
   position: relative;
   display: block;
@@ -293,10 +367,14 @@ html[dir="rtl"] .fs-kicker {
 .fs-tilt-card:hover img { transform: scale(1.08); }
 .fs-how-card { min-width: 0; }
 @media (max-width: 767px) {
-  [data-fs-pain-track] { display: grid; width: auto; grid-template-columns: 1fr; padding-inline: 1.5rem; }
-  .fs-pain-card { width: auto; min-height: 350px; padding: 22px; }
+  [data-fs-pain-track] { display: grid; width: auto; grid-template-columns: 1fr; gap: 1rem; }
+  .fs-pain-card { position: relative; inset: auto; width: auto; min-height: 350px; padding: 22px; }
   .fs-tilt-card, .fs-tilt-card:nth-child(2), .fs-tilt-card:nth-child(4) { min-height: 280px; transform: none; }
   .fs-display { letter-spacing: -0.035em; }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 768px) {
+  [data-fs-pain-track] { display: grid; gap: 1rem; height: auto; }
+  .fs-pain-card { position: relative; inset: auto; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fs-tilt-card, .fs-tilt-card img { transition: none; }

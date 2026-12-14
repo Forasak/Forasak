@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { categories, content, mockStore, news, stories, team } from "./data";
-import { mockServices } from "./services";
+import { apiServices } from "./services";
 import {
     BackLink,
     AdminHeader,
@@ -32,7 +32,7 @@ import {
     useLang,
     useReducedMotion,
 } from "./components";
-import type { ContentItem, Lang, NewsItem, StoryItem } from "./types";
+import type { ContentItem, Lang, NewsItem, StoryItem, TeamMember } from "./types";
 import { useSiteConfig } from "./config/ConfigProvider";
 import {
     validateSiteConfiguration,
@@ -70,10 +70,10 @@ function PageIntro({
                     {eyebrow}
                 </p>
                 <h1 className="fs-display max-w-5xl text-[clamp(4rem,9vw,9rem)] text-[var(--brand-navy)]">
-                    <ScrollWords lineByLine text={title} />
+                    <ScrollWords lineByLine scrollLinked={false} text={title} />
                 </h1>
                 <p className="mt-8 max-w-2xl text-base font-semibold leading-8 text-[var(--ink-muted)] sm:text-lg">
-                    {description}
+                    <ScrollWords className="block" text={description} />
                 </p>
             </div>
         </section>
@@ -359,7 +359,7 @@ function About({ lang }: { lang: Lang }) {
                         )}
                     />
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="rounded-2xl bg-[var(--surface-mint)] p-5">
+                        <div className="contrast-surface rounded-2xl bg-[var(--surface-mint)] p-5">
                             <p className="text-3xl font-extrabold text-[var(--brand-deep)]">
                                 01
                             </p>
@@ -367,7 +367,7 @@ function About({ lang }: { lang: Lang }) {
                                 {copy(lang, "افهم نفسك", "Understand yourself")}
                             </p>
                         </div>
-                        <div className="rounded-2xl bg-[#fff5df] p-5">
+                        <div className="contrast-surface rounded-2xl bg-[#fff5df] p-5">
                             <p className="text-3xl font-extrabold text-[#9a650b]">
                                 02
                             </p>
@@ -375,11 +375,11 @@ function About({ lang }: { lang: Lang }) {
                                 {copy(lang, "ابحث عن الفرص", "Search for opportunities")}
                             </p>
                         </div>
-                        <div className="rounded-2xl bg-[#ffeded] p-5">
+                        <div className="contrast-surface rounded-2xl bg-[#ffeded] p-5">
                             <p className="text-3xl font-extrabold text-[#ad4044]">03</p>
                             <p className="mt-2 font-bold">{copy(lang, "قدّم نفسك", "Apply well")}</p>
                         </div>
-                        <div className="rounded-2xl bg-[#e8edf6] p-5">
+                        <div className="contrast-surface rounded-2xl bg-[#e8edf6] p-5">
                             <p className="text-3xl font-extrabold text-[var(--brand-navy)]">04</p>
                             <p className="mt-2 font-bold">{copy(lang, "تميّز وتواصل", "Excel and connect")}</p>
                         </div>
@@ -391,6 +391,8 @@ function About({ lang }: { lang: Lang }) {
 }
 
 function Team({ lang }: { lang: Lang }) {
+    const [members, setMembers] = useState<TeamMember[]>([]);
+    useEffect(() => { void apiServices.listTeam().then(setMembers); }, []);
     return (
         <>
             <PageIntro
@@ -402,13 +404,13 @@ function Team({ lang }: { lang: Lang }) {
                 )}
                 description={copy(
                     lang,
-                    "تعرّف على أدوار الفريق المنشورة في بيانات التطوير الحالية.",
-                    "Explore the team roles currently represented in the development dataset.",
+                    "تعرّف على أعضاء الفريق المنشورين.",
+                    "Meet the published Forasak team members.",
                 )}
             />
             <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
                 <div className="grid gap-5 md:grid-cols-3">
-                    {team.map((member, index) => (
+                    {members.map((member, index) => (
                         <Reveal key={member.id} delay={index * 80}>
                             <Link
                                 to={`/team/${member.id}?lang=${lang}`}
@@ -446,17 +448,8 @@ function ContentHub({ lang }: { lang: Lang }) {
     const selected = searchParams.get("filter") ?? "all";
     const query = searchParams.get("q") ?? "";
     const [value, setValue] = useState(query);
-    const items = useMemo(
-        () =>
-            content.filter(
-                (item) =>
-                    (selected === "all" || item.type === selected) &&
-                    `${pick(item.title, lang)} ${pick(item.summary, lang)}`
-                        .toLowerCase()
-                        .includes(query.toLowerCase()),
-            ),
-        [selected, query, lang],
-    );
+    const [items, setItems] = useState<ContentItem[]>([]);
+    useEffect(() => { void apiServices.listContent(selected, query).then(setItems); }, [selected, query]);
     return (
         <>
             <PageIntro
@@ -651,6 +644,8 @@ function Detail({ lang, item }: { lang: Lang; item: ContentItem }) {
 }
 
 function News({ lang }: { lang: Lang }) {
+    const [items, setItems] = useState<NewsItem[]>([]);
+    useEffect(() => { void apiServices.listNews().then(setItems); }, []);
     return (
         <>
             <PageIntro
@@ -666,11 +661,13 @@ function News({ lang }: { lang: Lang }) {
                     "Community announcements, library updates, and moments worth sharing.",
                 )}
             />
-            <ListingGrid lang={lang} items={news} kind="news" />
+            <ListingGrid lang={lang} items={items} kind="news" />
         </>
     );
 }
 function Stories({ lang }: { lang: Lang }) {
+    const [items, setItems] = useState<StoryItem[]>([]);
+    useEffect(() => { void apiServices.listStories().then(setItems); }, []);
     return (
         <>
             <PageIntro
@@ -686,7 +683,7 @@ function Stories({ lang }: { lang: Lang }) {
                     "Illustrative stories about learning, trying, and turning ideas into steps.",
                 )}
             />
-            <ListingGrid lang={lang} items={stories} kind="stories" />
+            <ListingGrid lang={lang} items={items} kind="stories" />
         </>
     );
 }
@@ -807,7 +804,7 @@ function Contact({ lang }: { lang: Lang }) {
         setBusy(true);
         const form = new FormData(event.currentTarget);
         try {
-            await mockServices.submitInquiry("contact", String(form.get("message") ?? ""));
+            await apiServices.submitInquiry("contact", String(form.get("message") ?? ""), String(form.get("name") ?? ""), String(form.get("email") ?? ""), String(form.get("subject") ?? ""));
             setSent(true);
         } finally {
             setBusy(false);
@@ -1017,7 +1014,7 @@ function Support({ lang }: { lang: Lang }) {
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
                         {[copy(lang, "النصيحة والخبرة", "Advice and expertise"), copy(lang, "التطوع", "Volunteering"), copy(lang, "الرعاية", "Sponsorship"), copy(lang, "الشراكات", "Partnerships")].map((option) => <Link key={option} to={`/contact?lang=${lang}`} className="rounded-2xl bg-[var(--surface-mint)] p-4 font-bold text-[var(--brand-deep)] transition hover:-translate-y-0.5">{option}</Link>)}
                     </div>
-                    {sent ? <p className="mt-6 font-bold text-[var(--brand-deep)]">{copy(lang, "تم تسجيل طلبك للتجربة.", "Your request was recorded in the development adapter.")}</p> : <form className="mt-6 grid gap-4" onSubmit={async (event) => { event.preventDefault(); setBusy(true); const form = new FormData(event.currentTarget); try { await mockServices.submitInquiry("support", String(form.get("message") ?? "")); setSent(true); } finally { setBusy(false); } }}>
+                    {sent ? <p className="mt-6 font-bold text-[var(--brand-deep)]">{copy(lang, "تم تسجيل طلبك بنجاح.", "Your request was recorded successfully.")}</p> : <form className="mt-6 grid gap-4" onSubmit={async (event) => { event.preventDefault(); setBusy(true); const form = new FormData(event.currentTarget); try { await apiServices.submitInquiry("support", String(form.get("message") ?? ""), String(form.get("name") ?? ""), String(form.get("email") ?? ""), String(form.get("category") ?? "")); setSent(true); } finally { setBusy(false); } }}>
                         <label className="grid gap-2 text-sm font-bold">{copy(lang, "نوع الدعم", "Support category")}<select name="category" className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4"><option>{copy(lang, "النصيحة والخبرة", "Advice and expertise")}</option><option>{copy(lang, "التطوع", "Volunteering")}</option><option>{copy(lang, "الرعاية", "Sponsorship")}</option><option>{copy(lang, "الشراكات", "Partnerships")}</option></select></label>
                         <label className="grid gap-2 text-sm font-bold">{copy(lang, "رسالتك", "Message")}<textarea name="message" required rows={4} className="rounded-2xl border border-slate-200 bg-slate-50 p-4" /></label>
                         <Button disabled={busy} type="submit" className="justify-self-start">{busy ? "…" : copy(lang, "إرسال الطلب", "Send request")} <Send size={16} /></Button>
@@ -1040,18 +1037,18 @@ function Privacy({ lang }: { lang: Lang }) {
                 )}
                 description={copy(
                     lang,
-                    "نوضح هنا كيف يتعامل النموذج التفاعلي مع البيانات.",
-                    "Here is how this interactive prototype treats data.",
+                    "نوضح هنا كيف نتعامل مع بيانات التواصل والاشتراك والتعليقات.",
+                    "Here is how Forasak handles contact, subscription and feedback data.",
                 )}
             />
             <section className="mx-auto max-w-3xl px-5 py-20 sm:px-8 sm:py-28">
                 <div className="prose prose-slate max-w-none">
-                    <h2>{copy(lang, "نسخة تجريبية", "Prototype boundary")}</h2>
+                    <h2>{copy(lang, "البيانات والخصوصية", "Data and privacy")}</h2>
                     <p>
                         {copy(
                             lang,
-                            "هذا نموذج واجهة يعمل ببيانات وهمية داخل المتصفح. لا تُرسل النماذج إلى خدمة إنتاجية ولا تُخزّن في قاعدة بيانات.",
-                            "This is a frontend prototype using mock data in the browser. Forms do not call production services or write to a database.",
+                            "تُرسل نماذج التواصل والاشتراك والتعليقات إلى واجهات فرصك للتحقق والحفظ عند توفر قاعدة البيانات. لا نطلب حسابًا عامًا، ويمكن طلب إلغاء الاشتراك أو حذف البيانات.",
+                            "Contact, subscription and feedback forms are validated by the Forasak API and persisted when the database is configured. No public account is required, and unsubscribe or deletion requests are supported.",
                         )}
                     </p>
                     <h2>
@@ -1060,8 +1057,8 @@ function Privacy({ lang }: { lang: Lang }) {
                     <p>
                         {copy(
                             lang,
-                            "نحترم الحركة المخفّضة، ونستخدم تسميات واضحة، ونبني أساسًا يمكن توصيله لاحقًا بعقود API معتمدة.",
-                            "We respect reduced motion, use clear labels, and provide a foundation that can later connect to approved API contracts.",
+                            "نحترم الحركة المخفّضة، ونستخدم تسميات واضحة، ونحصر الوصول إلى السجلات الخاصة في دور المدير المحمي.",
+                            "We respect reduced motion, use clear labels, and restrict private records to the protected administrator role.",
                         )}
                     </p>
                 </div>
@@ -1140,6 +1137,22 @@ function Guide({ lang }: { lang: Lang }) {
     );
 }
 
+function RemoteContentDetail({ lang, id }: { lang: Lang; id: string }) {
+    const [item, setItem] = useState<ContentItem>();
+    useEffect(() => { void apiServices.getContent(id).then(setItem); }, [id]);
+    return item ? <Detail lang={lang} item={item} /> : <EmptyState title={copy(lang, "جار التحميل", "Loading") } description={copy(lang, "يتم تحميل المحتوى المنشور.", "Loading published content.")} />;
+}
+function RemoteTeamDetail({ lang, id }: { lang: Lang; id: string }) {
+    const [item, setItem] = useState<TeamMember>();
+    useEffect(() => { void apiServices.getTeam(id).then(setItem); }, [id]);
+    return item ? <ArticleDetail lang={lang} item={{ ...item, type: "team", date: "" }} kind="team" /> : <EmptyState title={copy(lang, "الملف غير موجود", "Profile not found")} description={copy(lang, "هذا الملف غير متاح.", "This profile is not available.")} />;
+}
+function RemoteNewsDetail({ lang, id, kind }: { lang: Lang; id: string; kind: "news" | "stories" }) {
+    const [item, setItem] = useState<NewsItem | StoryItem>();
+    useEffect(() => { void (kind === "news" ? apiServices.getNews(id) : apiServices.getStory(id)).then(setItem as any); }, [id, kind]);
+    return item ? <ArticleDetail lang={lang} item={item} kind={kind} /> : <EmptyState title={copy(lang, "العنصر غير موجود", "Item not found")} description={copy(lang, "هذا العنصر غير متاح.", "This item is not available.")} />;
+}
+
 export function PublicRoutes({
     lang,
     onSubscribe,
@@ -1155,62 +1168,21 @@ export function PublicRoutes({
     if (location === "/about") return <About lang={lang} />;
     if (location === "/team") return <Team lang={lang} />;
     if (location.startsWith("/team/")) {
-        const member = team.find((entry) => entry.id === id);
-        return member ? (
-            <ArticleDetail
-                lang={lang}
-                item={{
-                    ...member,
-                    type: "team",
-                    date: "",
-                    image: "community.webp",
-                }}
-                kind="team"
-            />
-        ) : (
-            <EmptyState
-                title="Not found"
-                description="This profile is not available."
-            />
-        );
+        return <RemoteTeamDetail lang={lang} id={id} />;
     }
     if (location === "/content") return <ContentHub lang={lang} />;
     if (location === "/guide" || location === "/content/application/guide")
         return <Guide lang={lang} />;
     if (location.startsWith("/content/")) {
-        const item = content.find((entry) => entry.id === id);
-        return item ? (
-            <Detail lang={lang} item={item} />
-        ) : (
-            <EmptyState
-                title="Not found"
-                description="This content is not available."
-            />
-        );
+        return <RemoteContentDetail lang={lang} id={id} />;
     }
     if (location === "/news") return <News lang={lang} />;
     if (location.startsWith("/news/")) {
-        const item = news.find((entry) => entry.id === id);
-        return item ? (
-            <ArticleDetail lang={lang} item={item} kind="news" />
-        ) : (
-            <EmptyState
-                title="Not found"
-                description="This news item is not available."
-            />
-        );
+        return <RemoteNewsDetail lang={lang} id={id} kind="news" />;
     }
     if (location === "/stories") return <Stories lang={lang} />;
     if (location.startsWith("/stories/")) {
-        const item = stories.find((entry) => entry.id === id);
-        return item ? (
-            <ArticleDetail lang={lang} item={item} kind="stories" />
-        ) : (
-            <EmptyState
-                title="Not found"
-                description="This story is not available."
-            />
-        );
+        return <RemoteNewsDetail lang={lang} id={id} kind="stories" />;
     }
     if (location === "/contact") return <Contact lang={lang} />;
     if (location === "/support") return <Support lang={lang} />;
@@ -1239,7 +1211,7 @@ export function AdminDashboard({ lang }: { lang: Lang }) {
         feedback: 0,
     });
     useEffect(() => {
-        void mockServices.adminSummary().then(setStats);
+        void apiServices.adminSummary().then(setStats);
     }, []);
     return (
         <>
@@ -1797,9 +1769,7 @@ export function AdminGeneric({ type }: { type: string }) {
                     {type.replace("-", " ")}
                 </h1>
                 <p className="mt-2 max-w-md text-sm leading-7 text-slate-500">
-                    This approved admin screen is implemented as a typed
-                    interactive prototype surface. Production persistence
-                    remains outside Phase 04.
+                    This module is not yet available in the current admin build.
                 </p>
                 <Link
                     to="/admin?lang=en"

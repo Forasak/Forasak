@@ -1,61 +1,15 @@
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { categories, content, mockStore, news, stories, team } from "../../data";
+import { useEffect, useState } from "react";
+import { apiServices } from "../../services";
 import type { Lang } from "../../types";
 
 export function AnalyticsPanels({ lang }: { lang: Lang }) {
-  const categoryData = categories.map((category) => ({
-    name: lang === "ar" ? category.ar : category.en,
-    value: content.filter((item) => item.type === category.id && item.status === "published").length,
-    color: category.color === "teal" ? "#32CBB8" : category.color === "yellow" ? "#F4AF42" : category.color === "coral" ? "#DD6367" : "#1B263B",
-  }));
-  const lifecycleData = [
-    { name: lang === "ar" ? "منشور" : "Published", value: content.filter((item) => item.status === "published").length },
-    { name: lang === "ar" ? "مسودة" : "Draft", value: content.filter((item) => item.status === "draft").length },
-    { name: lang === "ar" ? "مؤرشف" : "Archived", value: content.filter((item) => item.status === "archived").length },
-  ];
-  const available = content.length + team.length + news.length + stories.length;
-  return (
-    <section className="mt-8 grid gap-5 xl:grid-cols-[1.3fr_.7fr]" aria-label={lang === "ar" ? "إحصاءات السجلات المتاحة" : "Available record statistics"}>
-      <div className="rounded-3xl border border-slate-200 bg-white p-5">
-        <div className="mb-5 flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-extrabold">{lang === "ar" ? "المحتوى المنشور حسب النوع" : "Published content by type"}</h2>
-            <p className="mt-1 text-sm text-slate-500">{lang === "ar" ? "محسوب من البيانات المحلية المتاحة" : "Calculated from the available local dataset"}</p>
-          </div>
-          <span className="rounded-full bg-[var(--surface-mint)] px-3 py-1 text-xs font-bold text-[var(--brand-deep)]">{available} {lang === "ar" ? "سجلات" : "records"}</span>
-        </div>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={categoryData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-              <CartesianGrid vertical={false} stroke="#e8eeee" />
-              <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
-              <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
-              <Tooltip cursor={{ fill: "#f0fbf8" }} />
-              <Bar dataKey="value" name={lang === "ar" ? "السجلات" : "Records"} radius={[8, 8, 0, 0]}>
-                {categoryData.map((item) => <Cell key={item.name} fill={item.color} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-      <div className="rounded-3xl border border-slate-200 bg-white p-5">
-        <h2 className="text-lg font-extrabold">{lang === "ar" ? "دورة حياة المحتوى" : "Content lifecycle"}</h2>
-        <p className="mt-1 text-sm text-slate-500">{lang === "ar" ? "لا توجد زيارات أو نمو مختلق" : "No fabricated traffic or growth metrics"}</p>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie data={lifecycleData} dataKey="value" nameKey="name" innerRadius={58} outerRadius={88} paddingAngle={4}>
-                {lifecycleData.map((item, index) => <Cell key={item.name} fill={["#32CBB8", "#F4AF42", "#DD6367"][index]} />)}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="grid gap-2 text-sm">
-          {lifecycleData.map((item) => <div key={item.name} className="flex justify-between"><span>{item.name}</span><strong>{item.value}</strong></div>)}
-          <div className="mt-2 border-t border-slate-100 pt-2 text-slate-500">{lang === "ar" ? `الردود المسجلة: ${mockStore.feedback.length}` : `Recorded feedback responses: ${mockStore.feedback.length}`}</div>
-        </div>
-      </div>
-    </section>
-  );
+  const [rows, setRows] = useState<any[]>([]);
+  const [feedback, setFeedback] = useState(0);
+  useEffect(() => { void apiServices.adminList("content").then(setRows); void apiServices.adminSummary().then((x) => setFeedback(x.feedback)); }, []);
+  const groups = ["Sessions", "Workshops", "Courses", "Articles", "Guides"].map((name) => ({ name, value: rows.filter((row) => row.type === name).length }));
+  const published = rows.filter((row) => row.status === "Published").length;
+  return <section className="mt-8 grid gap-5 xl:grid-cols-[1.3fr_.7fr]" aria-label={lang === "ar" ? "إحصاءات السجلات" : "Record statistics"}>
+    <div className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="text-lg font-extrabold">{lang === "ar" ? "المحتوى حسب النوع" : "Content by type"}</h2><div className="mt-5 grid gap-3">{groups.map((item) => <div key={item.name} className="grid grid-cols-[100px_1fr_40px] items-center gap-3 text-sm"><span>{item.name}</span><div className="h-3 rounded-full bg-slate-100"><div className="h-3 rounded-full bg-[var(--brand-turquoise)]" style={{ width: `${rows.length ? Math.max((item.value / rows.length) * 100, item.value ? 5 : 0) : 0}%` }} /></div><strong>{item.value}</strong></div>)}</div></div>
+    <div className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="text-lg font-extrabold">{lang === "ar" ? "الحالة" : "Lifecycle"}</h2><p className="mt-4 text-4xl font-extrabold text-[var(--brand-deep)]">{published}</p><p className="text-sm text-slate-500">{lang === "ar" ? "سجلات منشورة" : "published records"}</p><div className="mt-6 border-t border-slate-100 pt-4 text-sm text-slate-500">{lang === "ar" ? `ردود فعل مسجلة: ${feedback}` : `Recorded feedback: ${feedback}`}</div></div>
+  </section>;
 }

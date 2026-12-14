@@ -1,5 +1,6 @@
 import {
     useEffect,
+    useLayoutEffect,
     useRef,
     useState,
     type ButtonHTMLAttributes,
@@ -261,6 +262,13 @@ export function Modal({
     children: ReactNode;
 }) {
     useEffect(() => {
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.body.style.overflow = previousOverflow;
+        };
+    }, []);
+    useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") onClose();
         };
@@ -269,7 +277,7 @@ export function Modal({
     }, [onClose]);
     return (
         <div
-            className="fixed inset-0 z-50 grid place-items-center bg-[var(--brand-navy)]/45 p-4 backdrop-blur-sm"
+            className="fs-modal-backdrop fixed inset-0 z-[100] grid min-h-dvh place-items-center overflow-y-auto bg-[var(--brand-navy)]/55 p-4 backdrop-blur-sm sm:p-6"
             role="dialog"
             aria-modal="true"
             aria-label={title}
@@ -277,7 +285,7 @@ export function Modal({
                 event.target === event.currentTarget && onClose()
             }
         >
-            <div className="w-full max-w-lg rounded-[28px] bg-white p-6 shadow-2xl sm:p-8">
+            <div className="fs-modal-panel max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-[28px] bg-[var(--theme-surface)] p-6 text-[var(--theme-ink)] shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:p-8">
                 <div className="mb-6 flex items-start justify-between gap-4">
                     <h2 className="text-2xl font-extrabold text-[var(--brand-navy)]">
                         {title}
@@ -312,7 +320,8 @@ export function PublicShell({
     const [communicationOpen, setCommunicationOpen] = useState(false);
     const [cookieChoice, setCookieChoice] = useState<string | null>(null);
     const [themeMode, setThemeMode] = useState<"light" | "dark">("light");
-    const [navVisible, setNavVisible] = useState(true);
+    const [navScrolled, setNavScrolled] = useState(false);
+    const footerRef = useRef<HTMLElement>(null);
     const location = useLocation();
     const navigate = useNavigate();
     const { config } = useSiteConfig();
@@ -339,26 +348,28 @@ export function PublicShell({
         const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
         setThemeMode(savedTheme === "dark" || (!savedTheme && prefersDark) ? "dark" : "light");
     }, []);
+    useLayoutEffect(() => {
+        const footer = footerRef.current;
+        if (!footer || !config.motion.enabled || !config.motion.scrollReveal || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const words = footer.querySelectorAll<HTMLElement>("[data-footer-word]");
+        const context = gsap.context(() => {
+            gsap.fromTo(
+                words,
+                { autoAlpha: 0, y: 34, x: (index: number) => index % 3 === 0 ? -58 : index % 3 === 1 ? 48 : 26, rotate: (index: number) => index % 2 ? 2 : -2 },
+                { autoAlpha: 1, y: 0, x: 0, rotate: 0, duration: 0.72, ease: "back.out(1.35)", stagger: 0.055, clearProps: "transform", scrollTrigger: { trigger: footer, start: "top 84%", once: true } },
+            );
+        }, footer);
+        return () => context.revert();
+    }, [config.motion.enabled, config.motion.scrollReveal, lang]);
     useEffect(() => {
         document.documentElement.dataset.theme = themeMode;
         localStorage.setItem("forasak.theme", themeMode);
     }, [themeMode]);
     useEffect(() => {
-        let lastY = window.scrollY;
-        let idleTimer: number | undefined;
-        const onScroll = () => {
-            const nextY = window.scrollY;
-            const delta = nextY - lastY;
-            if (Math.abs(delta) > 4) setNavVisible(delta < 0 || nextY < 72);
-            lastY = nextY;
-            if (idleTimer) window.clearTimeout(idleTimer);
-            idleTimer = window.setTimeout(() => setNavVisible(true), 220);
-        };
+        const onScroll = () => setNavScrolled(window.scrollY > 18);
+        onScroll();
         window.addEventListener("scroll", onScroll, { passive: true });
-        return () => {
-            window.removeEventListener("scroll", onScroll);
-            if (idleTimer) window.clearTimeout(idleTimer);
-        };
+        return () => window.removeEventListener("scroll", onScroll);
     }, []);
     const switchLanguage = () => {
         const next = lang === "ar" ? "en" : "ar";
@@ -373,8 +384,8 @@ export function PublicShell({
             dir={isArabic(lang) ? "rtl" : "ltr"}
             className="theme-page min-h-screen bg-[var(--theme-page)] text-[var(--theme-ink)]"
         >
-            <header className={`z-40 transition-[transform,opacity] duration-300 ${navVisible || open ? "nav-visible" : "nav-hidden"} ${storyHome ? "fixed inset-x-0 top-0 border-none bg-transparent px-4 pt-5 text-white" : "sticky top-0"}`}>
-                <div className={`glass-nav mx-auto flex h-[68px] max-w-7xl items-center justify-between px-5 sm:px-8 ${storyHome ? "max-w-[1120px] rounded-[22px] border border-white/15 bg-black/45 px-5 shadow-[0_18px_35px_rgba(0,0,0,.24)] backdrop-blur-2xl" : ""}`}>
+            <header className={`fixed inset-x-0 top-0 z-40 px-3 text-white transition-[padding] duration-300 sm:px-5 ${navScrolled ? "pt-2" : "pt-4"}`}>
+                <div className={`glass-nav mx-auto flex h-[68px] max-w-7xl items-center justify-between rounded-[22px] border px-4 sm:px-7 ${storyHome ? "glass-nav-home max-w-[1120px] shadow-[0_18px_35px_rgba(0,0,0,.24)]" : "border-[var(--theme-border)]"}`}>
                     <Logo lang={lang} inverse={storyHome || themeMode === "dark"} />
                     <nav
                         className="hidden items-center gap-1 lg:flex"
@@ -395,7 +406,7 @@ export function PublicShell({
                     <div className="hidden items-center gap-2 sm:flex">
                         <Button
                             variant="ghost"
-                            className={`min-h-10 px-3 text-sm ${storyHome ? "text-white hover:bg-white/10 hover:text-white" : ""}`}
+                            className={`min-h-10 px-3 text-sm ${storyHome || themeMode === "dark" ? "text-white hover:bg-white/10 hover:text-white" : "text-[var(--theme-ink)] hover:bg-[var(--surface-mint)]"}`}
                             onClick={switchLanguage}
                         >
                             <Globe2 size={16} />
@@ -404,7 +415,7 @@ export function PublicShell({
                         <Button
                             variant="ghost"
                             aria-label={lang === "ar" ? "تبديل الثيم" : "Toggle theme"}
-                            className={`min-h-10 px-3 text-sm ${storyHome ? "text-white hover:bg-white/10 hover:text-white" : ""}`}
+                            className={`min-h-10 px-3 text-sm ${storyHome || themeMode === "dark" ? "text-white hover:bg-white/10 hover:text-white" : "text-[var(--theme-ink)] hover:bg-[var(--surface-mint)]"}`}
                             onClick={toggleTheme}
                         >
                             {themeMode === "dark" ? <Sun size={16} /> : <Moon size={16} />}
@@ -439,7 +450,7 @@ export function PublicShell({
                             ))}
                     </div>
                     <button
-                        className={`rounded-xl p-2 lg:hidden ${storyHome ? "text-white" : ""}`}
+                        className={`rounded-xl p-2 lg:hidden ${storyHome || themeMode === "dark" ? "text-white" : "text-[var(--theme-ink)]"}`}
                         aria-label="Open menu"
                         aria-expanded={open}
                         onClick={() => setOpen(!open)}
@@ -514,21 +525,17 @@ export function PublicShell({
                 )}
             </header>
             <main
-                className={
-                    config.motion.enabled && config.motion.pageTransitions && !storyHome
-                        ? "page-transition"
-                        : ""
-                }
+                className={`${config.motion.enabled && config.motion.pageTransitions && !storyHome ? "page-transition " : ""}${storyHome ? "" : "pt-[88px]"}`}
             >
                 {children}
             </main>
-            <footer className="mt-20 overflow-hidden border-t-4 border-black bg-black text-white">
+            <footer ref={footerRef} className="mt-20 overflow-hidden border-t-4 border-black bg-black text-white">
                 <div className="mx-auto max-w-[1240px] px-5 py-16 sm:px-8 sm:py-24">
                     <div className="grid gap-14 lg:grid-cols-[1.45fr_1fr_1fr_1fr]">
                         <div>
                             <Logo inverse lang={lang} />
                             <h2 className="fs-display mt-8 max-w-xl text-[clamp(3.5rem,7vw,7rem)] text-white">
-                                {lang === "ar" ? "خطوتك القادمة تستحق أن تُروى." : "YOUR NEXT STEP IS WORTH THE SCROLL."}
+                                {(lang === "ar" ? "خطوتك القادمة تستحق أن تُروى." : "YOUR NEXT STEP IS WORTH THE SCROLL.").split(" ").map((word, index, words) => <span key={`${word}-${index}`} data-footer-word className="fs-footer-word">{word}{index < words.length - 1 ? "\u00a0" : ""}</span>)}
                             </h2>
                             <p className="mt-7 max-w-sm text-base leading-8 text-white/65">
                                 {lang === "ar" ? "معرفة عملية، استعداد أوضح، ومجتمع يقرّبك من الفرصة." : "Practical knowledge, clearer preparation and a community that brings opportunity closer."}
@@ -537,26 +544,26 @@ export function PublicShell({
                         <div>
                             <h3 className="fs-kicker mb-5 text-[var(--brand-yellow)]">{lang === "ar" ? "استكشف" : "Explore"}</h3>
                             <div className="grid gap-3 text-sm font-bold text-white/70">
-                                <Link className="transition hover:text-[var(--brand-turquoise)]" to={`/about?lang=${lang}`}>{lang === "ar" ? "عن فرصك" : "About"}</Link>
-                                <Link className="transition hover:text-[var(--brand-turquoise)]" to={`/content?lang=${lang}`}>{lang === "ar" ? "مكتبة المحتوى" : "Content hub"}</Link>
-                                <Link className="transition hover:text-[var(--brand-turquoise)]" to={`/stories?lang=${lang}`}>{lang === "ar" ? "القصص" : "Stories"}</Link>
-                                <Link className="transition hover:text-[var(--brand-turquoise)]" to={`/team?lang=${lang}`}>{lang === "ar" ? "الفريق" : "Team"}</Link>
+                                <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/about?lang=${lang}`}><span>{lang === "ar" ? "عن فرصك" : "About"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
+                                <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/content?lang=${lang}`}><span>{lang === "ar" ? "مكتبة المحتوى" : "Content hub"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
+                                <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/stories?lang=${lang}`}><span>{lang === "ar" ? "القصص" : "Stories"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
+                                <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/team?lang=${lang}`}><span>{lang === "ar" ? "الفريق" : "Team"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
                             </div>
                         </div>
                         <div>
                             <h3 className="fs-kicker mb-5 text-[var(--brand-yellow)]">{lang === "ar" ? "ابدأ" : "Start"}</h3>
                             <div className="grid gap-3 text-sm font-bold text-white/70">
-                                <Link className="transition hover:text-[var(--brand-turquoise)]" to={`/contact?lang=${lang}`}>{lang === "ar" ? "تواصل معنا" : "Contact us"}</Link>
-                                <Link className="transition hover:text-[var(--brand-turquoise)]" to={`/support?lang=${lang}`}>{lang === "ar" ? "الدعم" : "Support"}</Link>
-                                <Link className="transition hover:text-[var(--brand-turquoise)]" to={`/admin/login?lang=${lang}`}>{lang === "ar" ? "دخول الإدارة" : "Admin login"}</Link>
-                                <button className="text-start transition hover:text-[var(--brand-turquoise)]" onClick={onFeedback}>{lang === "ar" ? "شاركنا رأيك" : "Share feedback"}</button>
+                                <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/contact?lang=${lang}`}><span>{lang === "ar" ? "تواصل معنا" : "Contact us"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
+                                <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/support?lang=${lang}`}><span>{lang === "ar" ? "الدعم" : "Support"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
+                                <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/admin/login?lang=${lang}`}><span>{lang === "ar" ? "دخول الإدارة" : "Admin login"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
+                                <button className="group flex items-center gap-2 text-start transition hover:text-[var(--brand-turquoise)]" onClick={onFeedback}><span>{lang === "ar" ? "شاركنا رأيك" : "Share feedback"}</span><MessageCircle size={13} className="transition duration-300 group-hover:scale-125" /></button>
                             </div>
                         </div>
                         <div>
                             <h3 className="fs-kicker mb-5 text-[var(--brand-yellow)]">{lang === "ar" ? "قانوني" : "Legal"}</h3>
                             <div className="grid gap-3 text-sm font-bold text-white/70">
-                                <Link className="transition hover:text-[var(--brand-turquoise)]" to={`/privacy?lang=${lang}`}>{lang === "ar" ? "الخصوصية" : "Privacy"}</Link>
-                                <a className="transition hover:text-[var(--brand-turquoise)]" href="mailto:hello@forasak.org">hello@forasak.org</a>
+                                <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/privacy?lang=${lang}`}><span>{lang === "ar" ? "الخصوصية" : "Privacy"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
+                                <a className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" href="mailto:hello@forasak.org"><span>hello@forasak.org</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></a>
                             </div>
                             <div className="mt-8 inline-flex rounded-full border border-[var(--brand-turquoise)] px-4 py-2 text-xs font-extrabold text-[var(--brand-turquoise)]">{lang === "ar" ? "مرّر. تعلّم. تحرّك." : "SCROLL. LEARN. MOVE."}</div>
                         </div>
@@ -568,11 +575,11 @@ export function PublicShell({
                 <div className="fixed bottom-5 end-5 z-30 flex flex-col items-end gap-3">
                     {communicationOpen && (
                         <div
-                            className="w-64 rounded-3xl border border-[var(--border-color)] bg-white p-3 shadow-2xl"
+                            className="w-64 rounded-3xl border border-[var(--theme-border)] bg-[var(--theme-surface)] p-3 shadow-2xl"
                             role="menu"
                             aria-label={config.communication.widgetLabel[lang]}
                         >
-                            <p className="px-3 pb-2 text-sm font-extrabold text-[var(--brand-navy)]">
+                            <p className="px-3 pb-2 text-sm font-extrabold text-[var(--theme-ink)]">
                                 {config.communication.widgetLabel[lang]}
                             </p>
                             {channels.map((channel) =>
@@ -639,7 +646,7 @@ export function PublicShell({
                 </div>
             )}
             {cookieChoice === null && (
-                <div className="fixed bottom-5 start-5 z-40 max-w-sm rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl" role="region" aria-label={lang === "ar" ? "إعدادات ملفات الارتباط" : "Cookie settings"}>
+                <div className="fixed bottom-5 start-5 z-40 max-w-sm rounded-3xl border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5 text-[var(--theme-ink)] shadow-2xl" role="region" aria-label={lang === "ar" ? "إعدادات ملفات الارتباط" : "Cookie settings"}>
                     <p className="text-sm leading-6 text-[var(--ink-muted)]">{lang === "ar" ? "نستخدم ملفات الارتباط لتذكر اختيارك. لن تُحمّل تحليلات الزيارة قبل موافقتك." : "We use cookies to remember your choice. Visit analytics will not load before consent."}</p>
                     <div className="mt-4 flex gap-2">
                         <button type="button" onClick={() => { localStorage.setItem("forasak.cookie-consent", "accepted"); setCookieChoice("accepted"); }} className="min-h-10 rounded-xl bg-[var(--brand-navy)] px-4 text-sm font-bold text-white">{lang === "ar" ? "موافقة" : "Accept"}</button>

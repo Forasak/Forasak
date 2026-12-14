@@ -48,14 +48,16 @@ async function writeConfiguration(
     path: "draft" | "publish",
     config: SiteConfiguration,
 ) {
-    const key = sessionStorage.getItem("forasak.admin.key") ?? "";
+    const csrfResponse = await fetch(`${apiBase}/api/v1/auth/csrf`, { credentials: "include" });
+    const csrf = (await csrfResponse.json()) as { token: string };
     const response = await fetch(
         `${apiBase}/api/v1/admin/site-config/${path}`,
         {
             method: "POST",
+            credentials: "include",
             headers: {
                 "Content-Type": "application/json",
-                "X-Forasak-Admin-Key": key,
+                "X-CSRF-TOKEN": csrf.token,
             },
             body: JSON.stringify(config),
         },
