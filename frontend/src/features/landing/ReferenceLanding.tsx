@@ -95,9 +95,11 @@ export function ReferenceLanding({ lang, onSubscribe }: { lang: Lang; onSubscrib
             if (track && problem) {
                 media.add("(min-width: 768px)", () => {
                     const distance = () => Math.max(0, track.scrollWidth - problem.clientWidth + 48);
-                    const direction = lang === "ar" ? 1 : -1;
-                    gsap.to(track, {
-                        x: () => direction * distance(),
+                    const isArabic = lang === "ar";
+                    gsap.fromTo(track, {
+                        x: () => isArabic ? distance() : 0,
+                    }, {
+                        x: () => isArabic ? 0 : -distance(),
                         ease: "none",
                         scrollTrigger: {
                             trigger: problem,
@@ -114,7 +116,7 @@ export function ReferenceLanding({ lang, onSubscribe }: { lang: Lang; onSubscrib
                     });
                 });
             }
-            gsap.fromTo("[data-fs-pain-card]", { y: 70, autoAlpha: 0, rotate: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.12, ease: "back.out(1.3)", scrollTrigger: { trigger: "[data-fs-problem]", start: "top 70%" } });
+            gsap.fromTo("[data-fs-pain-card]", { y: 55, autoAlpha: 0 }, { y: 0, autoAlpha: 1, ease: "none", scrollTrigger: { trigger: "[data-fs-problem]", start: "top top", end: "+=360", scrub: 0.6, invalidateOnRefresh: true } });
             gsap.fromTo("[data-fs-how-card]", { y: 100, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.15, ease: "power3.out", scrollTrigger: { trigger: "[data-fs-how]", start: "top 72%" } });
             gsap.fromTo("[data-fs-big-title]", { yPercent: 20, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.1, ease: "power4.out", scrollTrigger: { trigger: "[data-fs-big-title]", start: "top 82%", invalidateOnRefresh: true } });
             window.addEventListener("load", refresh, { once: true });
@@ -125,9 +127,10 @@ export function ReferenceLanding({ lang, onSubscribe }: { lang: Lang; onSubscrib
             media.revert();
             context.revert();
         };
-    }, [config.motion.enabled, reducedMotion]);
+    }, [config.motion.enabled, lang, reducedMotion]);
 
     const modeContent = activeMode === "prepare" ? content.filter((item) => item.type === "workshops" || item.type === "guides") : activeMode === "connect" ? stories : content.filter((item) => item.type === "sessions" || item.type === "courses");
+    const orderedPainCards = lang === "ar" ? [...painCards].reverse() : painCards;
 
     return (
         <div ref={rootRef} className="fs-landing overflow-x-clip bg-[#f0ece8] text-[#242222]">
@@ -157,8 +160,8 @@ export function ReferenceLanding({ lang, onSubscribe }: { lang: Lang; onSubscrib
             <section id="fs-problem" ref={(element) => { if (element) element.dataset.fsProblem = "true"; }} data-fs-problem className="relative min-h-[100svh] bg-black py-28 text-white md:py-0 md:flex md:items-center">
                 <div className="w-full overflow-hidden">
                     <div className="mx-auto mb-12 max-w-[1240px] px-6 sm:px-10 md:mb-16"><p className="fs-kicker text-[var(--brand-yellow)]">{lang === "ar" ? "لماذا نحتاج إلى قصة؟" : "WHY A JOURNEY MATTERS"}</p><h2 className="fs-display mt-4 max-w-4xl text-[clamp(3.8rem,8vw,8rem)]">{lang === "ar" ? "لا تجعل الفرصة تبدو أبعد مما هي." : <>DON'T LET THE<br /><span className="text-[var(--brand-yellow)]">OPPORTUNITY</span><br />FEEL FAR AWAY.</>}</h2></div>
-                    <div data-fs-pain-track className="flex w-max gap-5 px-6 sm:px-10">
-                        {painCards.map((card) => <article key={card.title[0]} data-fs-pain-card className={`fs-pain-card ${card.rotate}`}><div><p className="font-mono text-sm text-black/60">FORASAK / 0{painCards.indexOf(card) + 1}</p><h3 className="fs-display mt-5 text-4xl text-black sm:text-5xl"><ScrollWords text={choose(card.title, lang)} /></h3></div><p className="max-w-sm text-lg font-bold leading-8 text-black/75"><ScrollWords text={choose(card.body, lang)} /></p></article>)}
+                    <div data-fs-pain-track dir="ltr" className="flex w-max gap-5 px-6 sm:px-10">
+                        {orderedPainCards.map((card) => <article key={card.title[0]} dir={lang} data-fs-pain-card className={`fs-pain-card ${card.rotate}`}><div><p className="font-mono text-sm text-black/60">FORASAK / 0{painCards.indexOf(card) + 1}</p><h3 className="fs-display mt-5 text-4xl text-black sm:text-5xl"><ScrollWords text={choose(card.title, lang)} /></h3></div><p className="max-w-sm text-lg font-bold leading-8 text-black/75"><ScrollWords text={choose(card.body, lang)} /></p></article>)}
                     </div>
                 </div>
             </section>

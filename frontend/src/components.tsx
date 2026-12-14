@@ -373,8 +373,8 @@ export function PublicShell({
             dir={isArabic(lang) ? "rtl" : "ltr"}
             className="theme-page min-h-screen bg-[var(--theme-page)] text-[var(--theme-ink)]"
         >
-            <header className={`glass-nav z-40 transition-[transform,opacity] duration-300 ${navVisible || open ? "nav-visible" : "nav-hidden"} ${storyHome ? "fixed inset-x-0 top-0 border-none bg-transparent px-4 pt-5 text-white" : "sticky top-0"}`}>
-                <div className={`mx-auto flex h-[68px] max-w-7xl items-center justify-between px-5 sm:px-8 ${storyHome ? "max-w-[1120px] rounded-[22px] border border-white/15 bg-black/45 px-5 shadow-[0_18px_35px_rgba(0,0,0,.24)] backdrop-blur-2xl" : ""}`}>
+            <header className={`z-40 transition-[transform,opacity] duration-300 ${navVisible || open ? "nav-visible" : "nav-hidden"} ${storyHome ? "fixed inset-x-0 top-0 border-none bg-transparent px-4 pt-5 text-white" : "sticky top-0"}`}>
+                <div className={`glass-nav mx-auto flex h-[68px] max-w-7xl items-center justify-between px-5 sm:px-8 ${storyHome ? "max-w-[1120px] rounded-[22px] border border-white/15 bg-black/45 px-5 shadow-[0_18px_35px_rgba(0,0,0,.24)] backdrop-blur-2xl" : ""}`}>
                     <Logo lang={lang} inverse={storyHome || themeMode === "dark"} />
                     <nav
                         className="hidden items-center gap-1 lg:flex"
