@@ -4,42 +4,42 @@
   font-family: "Cairo";
   src: url("/fonts/Cairo-400.ttf") format("truetype");
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: "Cairo";
   src: url("/fonts/Cairo-500.ttf") format("truetype");
   font-weight: 500;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: "Cairo";
   src: url("/fonts/Cairo-600.ttf") format("truetype");
   font-weight: 600;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: "Cairo";
   src: url("/fonts/Cairo-700.ttf") format("truetype");
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: "Cairo";
   src: url("/fonts/Cairo-800.ttf") format("truetype");
   font-weight: 800;
-  font-display: swap;
+  font-display: optional;
 }
-@font-face { font-family: "Almarai"; src: url("/fonts/Almarai-400.ttf") format("truetype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Almarai"; src: url("/fonts/Almarai-700.ttf") format("truetype"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Almarai"; src: url("/fonts/Almarai-800.ttf") format("truetype"); font-weight: 800; font-display: swap; }
-@font-face { font-family: "Manrope"; src: url("/fonts/Manrope-400.ttf") format("truetype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Manrope"; src: url("/fonts/Manrope-500.ttf") format("truetype"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Manrope"; src: url("/fonts/Manrope-600.ttf") format("truetype"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "Manrope"; src: url("/fonts/Manrope-700.ttf") format("truetype"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Manrope"; src: url("/fonts/Manrope-800.ttf") format("truetype"); font-weight: 800; font-display: swap; }
-@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/IBMPlexMono-400.ttf") format("truetype"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/IBMPlexMono-500.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Almarai"; src: url("/fonts/Almarai-400.ttf") format("truetype"); font-weight: 400; font-display: optional; }
+@font-face { font-family: "Almarai"; src: url("/fonts/Almarai-700.ttf") format("truetype"); font-weight: 700; font-display: optional; }
+@font-face { font-family: "Almarai"; src: url("/fonts/Almarai-800.ttf") format("truetype"); font-weight: 800; font-display: optional; }
+@font-face { font-family: "Manrope"; src: url("/fonts/Manrope-400.ttf") format("truetype"); font-weight: 400; font-display: optional; }
+@font-face { font-family: "Manrope"; src: url("/fonts/Manrope-500.ttf") format("truetype"); font-weight: 500; font-display: optional; }
+@font-face { font-family: "Manrope"; src: url("/fonts/Manrope-600.ttf") format("truetype"); font-weight: 600; font-display: optional; }
+@font-face { font-family: "Manrope"; src: url("/fonts/Manrope-700.ttf") format("truetype"); font-weight: 700; font-display: optional; }
+@font-face { font-family: "Manrope"; src: url("/fonts/Manrope-800.ttf") format("truetype"); font-weight: 800; font-display: optional; }
+@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/IBMPlexMono-400.ttf") format("truetype"); font-weight: 400; font-display: optional; }
+@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/IBMPlexMono-500.ttf") format("truetype"); font-weight: 500; font-display: optional; }
 
 :root {
   --brand-turquoise: #32cbb8;
@@ -121,8 +121,165 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
+.nav-emoji {
+  display: inline-grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  line-height: 1;
+  transform-origin: center;
+  animation: nav-emoji-burst 720ms cubic-bezier(.2,.85,.25,1.4);
+  filter: drop-shadow(0 4px 8px rgba(27, 38, 59, .18));
+}
+.nav-emoji-language { animation-name: nav-emoji-orbit; }
+.nav-emoji-theme { animation-name: nav-emoji-flare; }
+@keyframes nav-emoji-burst {
+  0% { opacity: 0; transform: scale(.35) rotate(-24deg); }
+  55% { opacity: 1; transform: scale(1.25) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes nav-emoji-orbit {
+  0% { opacity: 0; transform: scale(.3) rotate(-180deg); }
+  60% { opacity: 1; transform: scale(1.24) rotate(18deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes nav-emoji-flare {
+  0% { opacity: 0; transform: scale(.25) rotate(-80deg); filter: blur(4px) drop-shadow(0 0 0 transparent); }
+  55% { opacity: 1; transform: scale(1.35) rotate(22deg); filter: blur(0) drop-shadow(0 0 12px rgba(244, 175, 66, .75)); }
+  100% { transform: scale(1) rotate(0); filter: drop-shadow(0 4px 8px rgba(27, 38, 59, .18)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-emoji { animation: none; }
+}
+
 .page-transition {
-  animation: page-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: page-in 120ms ease-out both;
+}
+.video-player,
+.video-player .plyr,
+.video-player .plyr__video-embed {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 220px;
+}
+.reveal {
+  min-width: 0;
+}
+.video-player .plyr__video-embed {
+  margin: 0;
+}
+.video-player iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+button[class*="border-white/30"] {
+  color: #fff !important;
+  background-color: rgba(255, 255, 255, .1);
+}
+button[class*="border-white/30"]:hover {
+  background-color: rgba(255, 255, 255, .2);
+}
+.admin-shell {
+  --admin-page: #f5f8f8;
+  --admin-surface: #ffffff;
+  --admin-ink: #1b263b;
+  --admin-muted: #627080;
+  --admin-border: #dbe4e8;
+  background: var(--admin-page);
+  color: var(--admin-ink);
+}
+.admin-sidebar {
+  background: var(--admin-surface);
+  border-color: var(--admin-border);
+  transform: translateX(-110%);
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+[dir="rtl"] .admin-sidebar {
+  transform: translateX(110%);
+}
+.admin-sidebar[data-open="true"] {
+  transform: translateX(0);
+}
+.admin-sidebar-close,
+.admin-menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.admin-overlay {
+  display: block;
+}
+.admin-header {
+  background: color-mix(in srgb, var(--admin-surface) 94%, transparent);
+  border-color: var(--admin-border);
+}
+.admin-main {
+  min-width: 0;
+}
+.admin-content {
+  min-width: 0;
+}
+.admin-editor-form,
+.admin-editor-fields,
+.admin-editor-panel {
+  min-width: 0;
+}
+.admin-editor-form input,
+.admin-editor-form textarea,
+.admin-editor-form select,
+.admin-editor-form button {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.admin-editor-panel > button,
+.admin-editor-panel > div > button {
+  width: 100%;
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .admin-sidebar,
+  [dir="rtl"] .admin-sidebar {
+    transform: translateX(0);
+    box-shadow: none;
+  }
+  .admin-sidebar-close,
+  .admin-menu-button,
+  .admin-overlay {
+    display: none;
+  }
+  .admin-main {
+    margin-inline-start: 280px;
+  }
+}
+html[data-theme="dark"] .admin-shell {
+  --admin-page: #0b1727;
+  --admin-surface: #142438;
+  --admin-ink: #f5f8fa;
+  --admin-muted: #b8c7d0;
+  --admin-border: rgba(255, 255, 255, .14);
+  color: var(--admin-ink);
+}
+html[data-theme="dark"] .admin-shell [class*="text-[var(--brand-navy)]"] {
+  color: var(--admin-ink) !important;
+}
+html[data-theme="dark"] .admin-shell [class*="text-[var(--brand-deep)]"] {
+  color: #72e5d5 !important;
+}
+html[data-theme="dark"] .admin-shell .bg-white {
+  background-color: var(--admin-surface) !important;
+  color: var(--admin-ink);
+}
+html[data-theme="dark"] .admin-shell [class*="bg-slate-50"] {
+  background-color: #1b3046 !important;
+}
+html[data-theme="dark"] .admin-shell [class*="text-slate-500"] {
+  color: var(--admin-muted) !important;
+}
+html[data-theme="dark"] .admin-shell [class*="border-slate"] {
+  border-color: var(--admin-border) !important;
 }
 .glass-nav {
   background: color-mix(in srgb, var(--brand-turquoise) 18%, var(--theme-surface));
@@ -199,6 +356,25 @@ html[data-theme="dark"] .theme-page main > :not(.fs-landing) [class*="bg-[var(--
 html[data-theme="dark"] .theme-page .fs-landing {
   background: var(--theme-page);
   color: var(--theme-ink);
+}
+html[data-theme="dark"] .theme-page {
+  --ink-muted: #b8c7d0 !important;
+  --brand-deep: #32cbb8 !important;
+}
+html[data-theme="dark"] .theme-page .fs-landing .fs-kicker {
+  color: var(--brand-turquoise) !important;
+}
+html[data-theme="dark"] .theme-page .fs-landing [data-fs-how],
+html[data-theme="dark"] .theme-page .fs-landing [data-fs-cta] {
+  color: #1b263b !important;
+}
+html[data-theme="dark"] .theme-page .fs-landing [data-fs-how] [class*="text-[var(--brand-navy)]"],
+html[data-theme="dark"] .theme-page .fs-landing [data-fs-cta] [class*="text-[var(--brand-navy)]"] {
+  color: #1b263b !important;
+}
+html[data-theme="dark"] .theme-page .fs-landing [data-fs-how] .fs-kicker,
+html[data-theme="dark"] .theme-page .fs-landing [data-fs-cta] .fs-kicker {
+  color: #1b263b !important;
 }
 html[data-theme="dark"] .theme-page .fs-landing [class*="text-[#242222]"] {
   color: var(--theme-ink) !important;
@@ -315,6 +491,14 @@ html[dir="rtl"] .fs-display {
   font-weight: 800;
   letter-spacing: .12em;
   text-transform: uppercase;
+}
+/* Keep the campaign's yellow/turquoise panels within WCAG AA contrast. */
+.fs-landing [data-fs-how] .fs-kicker,
+.fs-landing [data-fs-cta] .fs-kicker {
+  color: var(--brand-navy) !important;
+}
+.fs-landing [data-fs-how] [data-fs-how-card] > p {
+  color: var(--brand-navy) !important;
 }
 html[dir="rtl"] .fs-kicker {
   font-family: var(--font-arabic);

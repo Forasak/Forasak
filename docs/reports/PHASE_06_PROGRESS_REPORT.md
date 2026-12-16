@@ -1,5 +1,7 @@
 # Phase 06 and 07 implementation and Supabase integration report
 
+> Historical progress snapshot. Superseded by [`PHASE_06_07_FINAL_VERIFICATION.md`](PHASE_06_07_FINAL_VERIFICATION.md), dated 16 December 2026, which records the completed browser, API, build, security, and QA verification and the remaining external release conditions.
+
 Updated 15 December 2026. This report records implementation and live Supabase verification; it does not replace stakeholder acceptance or production operational approval.
 
 ## Implemented

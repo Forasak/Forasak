@@ -7,6 +7,8 @@
 5. Back up before destructive changes; prefer additive migrations and explicit data backfills.
 6. Record migration IDs, operator, environment, and rollback guidance in the release notes.
 
+The controlled backup and isolated restore procedure is documented in `docs/database/BACKUP_RESTORE_RUNBOOK.md`. Do not use application startup migrations as a substitute for a tested database recovery process.
+
 ## Applied baseline
 
 `20261214221433_InitialSupabase` was generated from `ForasakDbContext`, reviewed as an idempotent SQL script, and applied to the configured Supabase database on 2026-12-15. The migration creates the `forasak` schema, the application tables, ASP.NET Core Identity tables, indexes, foreign keys, and the public EF history row. The forward SQL contains no `DROP`, `TRUNCATE`, or `DELETE` statements.

@@ -146,7 +146,6 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
             lastSyncedAt,
             saveDraft: async (next) => {
                 const saved = await writeConfiguration("draft", next);
-                setConfig(saved);
                 return saved;
             },
             publish: async (next) => {

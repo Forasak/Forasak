@@ -15,8 +15,10 @@ Open `http://localhost:5173/`.
 
 ```powershell
 npm run typecheck
+npm run test:unit          # unit and component tests
 npm run build
 npm run preview
+npm run audit
 ```
 
 ## Source map
@@ -26,11 +28,13 @@ npm run preview
 - `src/components.tsx` — shared design-system components and public/admin shells.
 - `src/pages.tsx` — public and admin screen implementations.
 - `src/types.ts` — typed domain and submission models.
-- `src/features/administration/` — TanStack Table and Recharts-backed admin views.
+- `src/features/administration/` — TanStack Table-backed admin views.
 - `src/services.ts` — API client for published content, engagement, authentication and admin data.
 - `src/index.css` — Tailwind entry, tokens, motion, and reduced-motion behavior.
-- `public/media/` — official local logo, illustrations, and sample PDFs.
+- `public/media/` — approved local brand assets and fallback guide artwork.
 
 ## Boundary
 
-The frontend expects the ASP.NET Core API at `/api/v1`; Vite proxies this path to `http://localhost:5180` during development. The backend must be configured with PostgreSQL for persistence. The local no-connection fallback is intentionally non-persistent and is not a production mode.
+The frontend expects the ASP.NET Core API at `/api/v1`; the workspace startup script proxies this path to the HTTPS backend at `https://localhost:7158` during development. The backend requires PostgreSQL for persistence and does not silently fall back to an in-memory or local-file store.
+
+For integrated local verification from the repository root, use `scripts\dev.ps1`, then run `npm run test:e2e` from this directory. Authenticated browser cases require `FORASAK_ADMIN_EMAIL` and `FORASAK_ADMIN_PASSWORD` in the current process only.

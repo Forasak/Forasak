@@ -2,8 +2,8 @@
 
 ## 1. Testing Pyramid
 - **Unit Tests (`tests/Forasak.UnitTests`)**: Domain invariants, slug normalization, draft-to-published state transitions, validation rules, CSV escaping, OG text formatting. Fast, zero external dependencies.
-- **Integration Tests (`tests/Forasak.IntegrationTests`)**: EF Core + PostgreSQL via `Testcontainers.PostgreSql`, Identity auth enforcement, draft/published query isolation, rate limiting, duplicate subscriber handling.
-- **E2E & Accessibility Tests (`tests/Forasak.E2ETests`)**: Playwright across `360px`, `768px`, `1024px`, `1440px` in both `ar` (RTL) and `en` (LTR), `@axe-core/playwright` for WCAG 2.2 AA.
+- **Integration Tests (`tests/Forasak.IntegrationTests`)**: EF Core + configured PostgreSQL persistence with uniquely identified records, draft/published query isolation, and a safe cleanup boundary. The opt-in PostgreSQL test is compiled/run with `-p:RunPostgresIntegration=true` and `FORASAK_TEST_POSTGRES_CONNECTION`; the default suite retains isolated InMemory coverage for fast controller tests.
+- **E2E & Accessibility Tests (`frontend/tests/e2e`)**: Playwright across representative responsive sizes in both `ar` (RTL) and `en` (LTR), with `@axe-core/playwright` enforcing zero violations on the public home route.
 
 ## 2. Performance & Security Verification (`NFR-02`, `NFR-04`)
 - **Lighthouse CI**: Verify `LCP <= 2.5s`, `CLS <= 0.1`, Accessibility `>= 95` on representative public pages.

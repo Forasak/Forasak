@@ -11,6 +11,10 @@ public abstract class PublishableEntity
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? PublishedAt { get; set; }
+    // A serialized draft is retained separately while the published entity fields remain live.
+    // This keeps the current schema compatible while enforcing draft/publication isolation.
+    public string? DraftJson { get; set; }
+    public DateTimeOffset? DraftUpdatedAt { get; set; }
 }
 
 public sealed class Category
@@ -43,6 +47,7 @@ public sealed class ContentItem : PublishableEntity
 
 public sealed class TeamMember : PublishableEntity
 {
+    public int DisplayOrder { get; set; }
     public string NameAr { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
     public string RoleAr { get; set; } = string.Empty;
@@ -127,6 +132,9 @@ public sealed class Inquiry
     public string? Subject { get; set; }
     public string Message { get; set; } = string.Empty;
     public SubmissionStatus Status { get; set; } = SubmissionStatus.New;
+    public string EmailDeliveryStatus { get; set; } = "Pending";
+    public int EmailDeliveryAttempts { get; set; }
+    public DateTimeOffset? EmailLastAttemptAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
@@ -140,3 +148,12 @@ public sealed class SiteConfigurationVersion
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
+public sealed class AdminAuditEvent
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Actor { get; set; } = string.Empty;
+    public string Action { get; set; } = string.Empty;
+    public string ResourceType { get; set; } = string.Empty;
+    public Guid? ResourceId { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}

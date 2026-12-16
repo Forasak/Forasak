@@ -44,6 +44,8 @@ blob-report/
 uploads/
 wwwroot/uploads/
 logs/
+.dev/
+.artifacts/
 *.log
 *.db
 *.sqlite

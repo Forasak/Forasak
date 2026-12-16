@@ -20,11 +20,40 @@ public sealed class PostgresSiteConfigurationStore(ForasakDbContext db) : ISiteC
             .OrderByDescending(x => x.Revision).Select(x => x.PayloadJson).ToListAsync(cancellationToken)
             .ContinueWith(t => (IReadOnlyList<JsonObject>)t.Result.Select(Parse).ToArray(), cancellationToken);
 
+    public async Task DeleteHistoryAsync(int revision, CancellationToken cancellationToken = default)
+    {
+        var current = await db.SiteConfigurationVersions.AsNoTracking()
+            .Where(x => x.State == "published")
+            .OrderByDescending(x => x.Revision)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (current is null || current.Revision == revision)
+        {
+            throw new InvalidOperationException("The current published configuration cannot be deleted.");
+        }
+
+        var version = await db.SiteConfigurationVersions
+            .SingleOrDefaultAsync(x => x.State == "published" && x.Revision == revision, cancellationToken);
+        if (version is null)
+        {
+            throw new InvalidOperationException($"Configuration revision {revision} was not found.");
+        }
+
+        db.SiteConfigurationVersions.Remove(version);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<JsonObject> SaveDraftAsync(JsonObject configuration, int expectedRevision, string actor, CancellationToken cancellationToken = default)
     {
         await EnsureSeedAsync(cancellationToken);
         var current = await CurrentRevisionAsync(cancellationToken);
-        EnsureRevision(current, expectedRevision);
+        if (current != expectedRevision)
+        {
+            var publishedRevision = await db.SiteConfigurationVersions.AsNoTracking().Where(x => x.State == "published").Select(x => (int?)x.Revision).MaxAsync(cancellationToken) ?? 1;
+            if (expectedRevision != publishedRevision || current != publishedRevision + 1)
+            {
+                throw new ConfigurationConflictException(current);
+            }
+        }
         Validate(configuration);
         var next = configuration.DeepClone()!.AsObject();
         next["revision"] = current + 1;
@@ -124,14 +153,14 @@ public sealed class PostgresSiteConfigurationStore(ForasakDbContext db) : ISiteC
             }
         }
         var json = configuration.ToJsonString();
-        if (json.Contains("javascript:", StringComparison.OrdinalIgnoreCase) || json.Contains("data:text/html", StringComparison.OrdinalIgnoreCase))
+        if (Regex.IsMatch(json, @"(?:javascript|vbscript|data):", RegexOptions.IgnoreCase))
         {
             throw new InvalidOperationException("Unsafe configuration value.");
         }
     }
 
     private static JsonObject Defaults() => JsonNode.Parse("""
-    {"schemaVersion":1,"revision":1,"state":"published","branding":{"websiteName":{"ar":"فُرصك","en":"Forasak"},"logoUrl":"/media/logo.webp","faviconUrl":"/favicon.ico"},"theme":{"primary":"#32CBB8","deep":"#006B5F","navy":"#1B263B","accent":"#F4AF42","coral":"#DD6367","page":"#F8FCFB","surface":"#F0FBF8","muted":"#627080","border":"#DBE8E5"},"typography":{"arabic":"Cairo","arabicDisplay":"Almarai","english":"Manrope","mono":"IBM Plex Mono"},"layout":{"maxWidth":"1240px","radiusCard":"24px","radiusControl":"16px"},"navigation":{"items":[],"community":{"enabled":true,"label":{"ar":"انضم للمجتمع","en":"Join community"},"href":"/contact","target":"_self"}},"communication":{"widgetEnabled":true,"widgetLabel":{"ar":"تواصل مع فرصك","en":"Connect with Forasak"},"channels":[]},"motion":{"enabled":true,"preset":"balanced","scrollReveal":true,"parallax":true,"pageTransitions":true,"microInteractions":true,"decorativeMotion":true,"revealDurationMs":560,"staggerMs":70},"features":{"content":true,"team":true,"support":true,"announcements":true},"seo":{"title":{"ar":"فُرصك — جسور إلى الفرص","en":"Forasak — Bridges to opportunity"},"description":{"ar":"مجتمع فرصك التعليمي والمهني.","en":"Forasak is an educational and professional opportunity community."}}
+    {"schemaVersion":1,"revision":1,"state":"published","branding":{"websiteName":{"ar":"فُرصك","en":"Forasak"},"logoUrl":"/media/logo.webp","faviconUrl":"/favicon.ico"},"theme":{"primary":"#32CBB8","deep":"#006B5F","navy":"#1B263B","accent":"#F4AF42","coral":"#DD6367","page":"#F8FCFB","surface":"#F0FBF8","muted":"#627080","border":"#DBE8E5"},"typography":{"arabic":"Cairo","arabicDisplay":"Almarai","english":"Manrope","mono":"IBM Plex Mono"},"layout":{"maxWidth":"1240px","radiusCard":"24px","radiusControl":"16px"},"navigation":{"items":[],"community":{"enabled":true,"label":{"ar":"انضم للمجتمع","en":"Join community"},"href":"/contact","target":"_self"}},"communication":{"widgetEnabled":true,"widgetLabel":{"ar":"تواصل مع فرصك","en":"Connect with Forasak"},"channels":[]},"support":{"bankDetails":{"ar":"","en":""},"walletDetails":{"ar":"","en":""}},"motion":{"enabled":true,"preset":"balanced","scrollReveal":true,"parallax":true,"pageTransitions":true,"microInteractions":true,"decorativeMotion":true,"revealDurationMs":560,"staggerMs":70},"features":{"content":true,"team":true,"support":true,"announcements":true},"seo":{"title":{"ar":"فُرصك — جسور إلى الفرص","en":"Forasak — Bridges to opportunity"},"description":{"ar":"مجتمع فرصك التعليمي والمهني.","en":"Forasak is an educational and professional opportunity community."}}
     }
     """)!.AsObject();
 }

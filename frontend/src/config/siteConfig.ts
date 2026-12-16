@@ -76,6 +76,10 @@ export interface SiteConfiguration {
     widgetLabel: LocalizedText;
     channels: CommunicationChannelConfig[];
   };
+  support: {
+    bankDetails: LocalizedText;
+    walletDetails: LocalizedText;
+  };
   motion: {
     enabled: boolean;
     preset: MotionPreset;
@@ -253,6 +257,10 @@ export const defaultSiteConfiguration: SiteConfiguration = {
       },
     ],
   },
+  support: {
+    bankDetails: { ar: "", en: "" },
+    walletDetails: { ar: "", en: "" },
+  },
   motion: {
     enabled: true,
     preset: "balanced",
@@ -310,6 +318,18 @@ export function mergeSiteConfiguration(
         ? input.communication.channels
         : defaultSiteConfiguration.communication.channels,
     },
+    support: {
+      ...defaultSiteConfiguration.support,
+      ...input.support,
+      bankDetails: {
+        ...defaultSiteConfiguration.support.bankDetails,
+        ...input.support?.bankDetails,
+      },
+      walletDetails: {
+        ...defaultSiteConfiguration.support.walletDetails,
+        ...input.support?.walletDetails,
+      },
+    },
     motion: { ...defaultSiteConfiguration.motion, ...input.motion },
     features: { ...defaultSiteConfiguration.features, ...input.features },
     seo: { ...defaultSiteConfiguration.seo, ...input.seo },
@@ -330,6 +350,8 @@ export function validateSiteConfiguration(config: SiteConfiguration): string[] {
     config.navigation.community.enabled
   )
     errors.push("community destination is required when enabled");
+  if (/^(?:javascript|vbscript|data):/i.test(config.navigation.community.href))
+    errors.push("community destination is unsafe");
   if (
     config.motion.revealDurationMs < 120 ||
     config.motion.revealDurationMs > 1200
@@ -339,10 +361,13 @@ export function validateSiteConfiguration(config: SiteConfiguration): string[] {
     if (channel.enabled && !channel.href.trim())
       errors.push(`${channel.id} destination is required when enabled`);
     if (
-      channel.href.startsWith("javascript:") ||
-      channel.href.startsWith("data:")
+      /^(?:javascript|vbscript|data):/i.test(channel.href)
     )
       errors.push(`${channel.id} destination is unsafe`);
+  }
+  for (const item of config.navigation.items) {
+    if (/^(?:javascript|vbscript|data):/i.test(item.href))
+      errors.push(`${item.id} destination is unsafe`);
   }
   return errors;
 }

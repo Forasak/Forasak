@@ -17,11 +17,17 @@ export function DataTable<T extends object>({
   columns,
   searchPlaceholder = "Search records",
   emptyLabel = "No records found",
+  countLabel = "records",
+  previousLabel = "Previous",
+  nextLabel = "Next",
 }: {
   data: T[];
   columns: ColumnDef<T, unknown>[];
   searchPlaceholder?: string;
   emptyLabel?: string;
+  countLabel?: string;
+  previousLabel?: string;
+  nextLabel?: string;
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -52,7 +58,7 @@ export function DataTable<T extends object>({
           />
         </label>
         <p className="text-sm text-slate-500" aria-live="polite">
-          {table.getFilteredRowModel().rows.length} records
+          {table.getFilteredRowModel().rows.length} {countLabel}
         </p>
       </div>
       <div className="overflow-x-auto">
@@ -97,11 +103,11 @@ export function DataTable<T extends object>({
       </div>
       <div className="flex items-center justify-between border-t border-slate-200 p-4">
         <Button variant="outline" className="min-h-10 px-3 text-sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
-          Previous
+          {previousLabel}
         </Button>
         <span className="text-sm font-bold text-slate-500">{pageLabel}</span>
         <Button variant="outline" className="min-h-10 px-3 text-sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
-          Next
+          {nextLabel}
         </Button>
       </div>
     </div>

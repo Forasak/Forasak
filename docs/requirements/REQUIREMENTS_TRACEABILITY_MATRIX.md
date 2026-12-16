@@ -2,6 +2,12 @@
 
 **Coverage Classification**: `Complete` | `Partial` | `Missing` | `Simulated` | `Out of Scope`
 
+The `Coverage` column describes the historical V2 prototype. Current production
+acceptance evidence is maintained in `docs/reports/PHASE_06_07_FINAL_VERIFICATION.md`;
+the Phase 06 implementation now includes the DB-backed publication paths,
+server-generated Arabic social cards, sitemap/robots endpoints, and optimized
+WebP image derivatives referenced in the production column below.
+
 | SRS ID | Requirement Summary | V2 Prototype Screen / Component | Coverage | Missing / Simulated in V2 | Production Implementation & Acceptance | Task ID |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **FR-01** | Homepage (intro, CTAs, published featured items) | `home` (`/?page=home`) | **Partial** | Uses static `initial` array | Query published items via `Application` handler + `OutputCache` | `TASK-004` |

@@ -1,4 +1,6 @@
-# Forasak — Quality Verification Report
+# Forasak — Quality Verification Report (Historical)
+
+This report records the 2026-12-14 pre-Phase-06 quality pass. It is superseded by `docs/reports/PHASE_06_07_FINAL_VERIFICATION.md` and must not be used as current production evidence.
 
 **Date:** 2026-12-14  
 **Status:** Human-acceptance remediation verified locally; production readiness not established

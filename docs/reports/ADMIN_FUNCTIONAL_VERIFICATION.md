@@ -1,4 +1,6 @@
-# Administration Functional Verification
+# Administration Functional Verification (Historical)
+
+This report predates the Phase 06 implementation and is retained as historical evidence. The current authoritative verification is `docs/reports/PHASE_06_07_FINAL_VERIFICATION.md`.
 
 ## Verified
 
@@ -9,6 +11,6 @@
 - Admin route login stores only a session-scoped development API key; the server still validates it.
 - Dashboard fabricated offsets were removed.
 
-## Not claimed complete
+## Historical limitation
 
-The original Team/Content/News/Stories/Media/Contact tables still read the typed development dataset and do not have production CRUD persistence. Production authentication, PostgreSQL repositories, authorization policies, uploads, audit logging, and analytics are pending. The existing static-looking controls in those modules are not used as evidence of production functionality.
+The limitations below describe the pre-Phase-06 state and are superseded by the final verification report.

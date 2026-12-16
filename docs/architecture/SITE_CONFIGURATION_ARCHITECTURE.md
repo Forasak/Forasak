@@ -26,4 +26,4 @@ The frontend `ConfigProvider` applies only approved semantic CSS variables. Runt
 
 ## Persistence boundary
 
-The checked-in local adapter is `FileSiteConfigurationStore`. It is intentionally a development adapter used because Docker and a local PostgreSQL server were unavailable during this remediation. It must be replaced by an EF Core/Npgsql adapter before production. The public endpoint and frontend do not expose secrets or private admin fields.
+The production adapter is `PostgresSiteConfigurationStore`, backed by the `SiteConfigurationVersions` table and the configured PostgreSQL connection. It validates and persists drafts, publishes immutable revisions, supports rollback and ETags, and does not expose private administrator values through the public endpoint. No file-backed or in-memory configuration store is registered in the production execution path.

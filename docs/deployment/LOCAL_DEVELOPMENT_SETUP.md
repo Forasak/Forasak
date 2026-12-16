@@ -39,16 +39,23 @@ finally {
 # 3. Optional: start local PostgreSQL instead of using Supabase
 # docker compose up -d
 
+# If the existing development database already contains admin@forasak.local
+# and the configured secret was changed, reconcile its Identity hash once.
+.\scripts\reconcile-admin-password.ps1
+
 # 4. Restore, build, and run tests
 dotnet restore
 dotnet build
 dotnet test
 
-# 5. Run the API and frontend in separate terminals
-dotnet run --project src/Forasak.Web/Forasak.Web.csproj --urls https://localhost:7158
-cd frontend
-npm ci
-npm run dev
+# 5. Start the complete environment from the repository root
+.\scripts\dev.ps1
+
+# Stop only the processes started by that script
+.\scripts\stop-dev.ps1
+
+# Run `npm ci` once in `frontend` and `dotnet restore` once before first startup
+# when the dependencies are not already restored.
 ```
 
 ## 3. Configuration Precedence
@@ -59,7 +66,7 @@ npm run dev
 
 ## 4. EF Core migration workflow
 
-The web application applies reviewed EF Core migrations at startup when a relational provider is configured. It does not use `EnsureCreated` for PostgreSQL. The in-memory provider is retained only for isolated development/test runs.
+The web application requires the configured PostgreSQL connection and applies reviewed EF Core migrations at startup. It does not use `EnsureCreated` or silently fall back to an in-memory provider. Isolated tests may still configure EF Core InMemory explicitly in their own test fixtures.
 
 ```powershell
 dotnet tool install --global dotnet-ef --version 10.0.16
@@ -69,3 +76,47 @@ dotnet ef database update --project src/Forasak.Infrastructure/Forasak.Infrastru
 ```
 
 Review the generated migration and SQL script before applying them. Never use `database drop`, `EnsureDeleted`, or a destructive reset against Supabase.
+
+## 5. Local URLs and external services
+
+- Frontend: `http://localhost:5173`
+- Backend: `https://localhost:7158`
+- Backend HTTP fallback: `http://localhost:5075`
+- Health: `https://localhost:7158/healthz`
+- Admin login: `http://localhost:5173/admin/login?lang=ar`
+
+The Vite development proxy targets `https://localhost:7158` with certificate
+validation relaxed only inside the local proxy because the ASP.NET Core
+developer certificate is not trusted by Node. Production HTTPS validation is
+not changed. If Windows permits it, trust the certificate once with
+`dotnet dev-certs https --trust`.
+
+The same local proxy forwards `/og/*`, `/robots.txt`, and `/sitemap.xml` to the
+backend so crawler-facing social cards and discovery files can be verified from
+the frontend origin. A production reverse proxy must preserve those routes on
+the public origin as well as `/api/*`.
+
+Development uses `Media:Provider=Local` by default, so the admin device-upload
+button stores optimized assets under the ignored `src/Forasak.Web/wwwroot/uploads`
+directory and records their public paths in PostgreSQL. This is for local
+authoring and QA only. Production is intentionally Supabase-only: configure
+`Supabase:Url`, `Supabase:ServiceRoleKey`, `Supabase:StorageBucket`, and
+optionally `Supabase:PublicStorageBaseUrl` as server-side deployment secrets.
+The service-role key must never be placed in frontend environment variables.
+
+For a deployed environment, set `Cors:Origins` to the exact frontend origin;
+production startup rejects an empty allow-list. SMTP is also explicit: inquiry
+records are persisted, but delivery returns a configuration error until the
+approved SMTP host, credential, sender, and recipient are configured.
+
+Before a deployment handoff, expose the production values through the hosting
+environment (never through Git) and run the fail-closed preflight from the
+repository root:
+
+```powershell
+.\scripts\production-preflight.ps1
+```
+
+It checks the non-Development environment, PostgreSQL connection, administrator
+provisioning values, Supabase Storage, SMTP, and HTTPS CORS settings without
+printing secret values. A failed preflight is a release blocker.

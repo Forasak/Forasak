@@ -1,4 +1,6 @@
-# Data Dictionary & Retention Policies
+# Data Dictionary & Retention Policies (Approved Logical Baseline)
+
+The tables and column names below describe the approved logical SRS baseline, not a verbatim dump of the current EF Core physical model. The applied model is authoritative in `src/Forasak.Infrastructure/Persistence/ForasakDbContext.cs` and the final verification report; current audit persistence is `forasak.AdminAuditEvents`.
 
 ## 1. `cms` Schema
 

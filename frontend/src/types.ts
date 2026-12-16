@@ -26,6 +26,9 @@ export interface TeamMember {
   summary: Localized;
   body: Localized;
   initial: string;
+  image?: string;
+  professionalLinks?: string[];
+  quote?: Localized;
   tone: "teal" | "yellow" | "coral";
   status: Status;
 }
@@ -39,6 +42,7 @@ export interface NewsItem {
   date: string;
   image?: string;
   status: Status;
+  url?: string;
 }
 
 export interface StoryItem {
@@ -50,6 +54,7 @@ export interface StoryItem {
   image: string;
   date: string;
   status: Status;
+  url?: string;
 }
 
 export interface Category {
@@ -57,16 +62,6 @@ export interface Category {
   ar: string;
   en: string;
   color: string;
-}
-
-export interface MockStore {
-  content: ContentItem[];
-  team: TeamMember[];
-  news: NewsItem[];
-  stories: StoryItem[];
-  subscribers: Subscriber[];
-  feedback: FeedbackResponse[];
-  inquiries: Inquiry[];
 }
 
 export interface Subscriber {
