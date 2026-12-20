@@ -96,6 +96,10 @@ namespace Forasak.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<int>("Rating")
                         .HasColumnType("integer");
 
@@ -282,10 +286,18 @@ namespace Forasak.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("UnsubscribedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("WelcomeAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("WelcomeDueAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("WelcomeDueAt");
 
                     b.ToTable("Subscribers", "forasak");
                 });
@@ -503,6 +515,10 @@ namespace Forasak.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("CategoryId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CourseKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.Property<string>("CoverMediaUrl")
                         .HasColumnType("text");
 
@@ -511,6 +527,10 @@ namespace Forasak.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("EventDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Instructor")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
 
                     b.Property<string>("OutcomesJson")
                         .IsRequired()

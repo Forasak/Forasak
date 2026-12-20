@@ -43,6 +43,8 @@ public sealed class ContentItem : PublishableEntity
     public string? ResourceUrl { get; set; }
     public DateTimeOffset? EventDate { get; set; }
     public int? DurationMinutes { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(120)] public string? Instructor { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(120)] public string? CourseKey { get; set; }
 }
 
 public sealed class TeamMember : PublishableEntity
@@ -106,6 +108,8 @@ public enum SubmissionStatus { New, InProgress, Resolved }
 
 public sealed class Subscriber
 {
+    public DateTimeOffset? WelcomeDueAt { get; set; }
+    public int WelcomeAttempts { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Email { get; set; } = string.Empty;
     public DateTimeOffset ConsentedAt { get; set; } = DateTimeOffset.UtcNow;
@@ -117,6 +121,7 @@ public sealed class Subscriber
 
 public sealed class FeedbackResponse
 {
+    [System.ComponentModel.DataAnnotations.MaxLength(100)] public string? Name { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();
     public int Rating { get; set; }
     public string? Comment { get; set; }

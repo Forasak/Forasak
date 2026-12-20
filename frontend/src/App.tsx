@@ -1,4 +1,7 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
+import { routePath, root } from "./hosting";
+import {Discovery} from "./features/Discovery";
+import {ScrollPosition} from "./features/motion/ScrollPosition";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
     BrowserRouter,
     Link,
@@ -29,7 +32,7 @@ function AdminLogin({ lang, onAuthenticated }: { lang: "ar" | "en"; onAuthentica
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
     return (
-        <div dir={lang === "ar" ? "rtl" : "ltr"} className="grid min-h-screen place-items-center bg-[var(--surface-mint)] p-5">
+        <div dir={lang === "ar" ? "rtl" : "ltr"} className="studio-login grid min-h-screen place-items-center bg-[var(--surface-mint)] p-5">
             <form
                 onSubmit={async (event) => {
                     event.preventDefault();
@@ -41,6 +44,7 @@ function AdminLogin({ lang, onAuthenticated }: { lang: "ar" | "en"; onAuthentica
                 }}
                 className="w-full max-w-md rounded-[32px] bg-white p-7 shadow-xl sm:p-10"
             >
+                <img src={root+"/media/logo.webp"} width="68" height="68" className="mb-6 rounded-2xl" alt="Forasak"/>
                 <p className="text-sm font-extrabold uppercase tracking-[.18em] text-[var(--brand-deep)]">
                     {lang === "ar" ? "إدارة فرصك" : "Forasak administration"}
                 </p>
@@ -59,7 +63,7 @@ function AdminLogin({ lang, onAuthenticated }: { lang: "ar" | "en"; onAuthentica
                 </label>
                 <label className="mt-4 grid gap-2 text-sm font-bold">{lang === "ar" ? "كلمة المرور" : "Password"}<input name="password" type="password" required className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4 outline-none focus:border-[var(--brand-turquoise)]" /></label>
                 {error && <p role="alert" className="mt-3 text-sm font-bold text-[#ad4044]">{error}</p>}
-                <Button type="submit" className="mt-6 w-full">
+                <Button type="submit" disabled={busy} className="mt-6 w-full">
                     {busy ? (lang === "ar" ? "جار تسجيل الدخول…" : "Signing in…") : (lang === "ar" ? "تسجيل الدخول" : "Sign in")} <ArrowLeft size={17} />
                 </Button>
             </form>
@@ -81,8 +85,8 @@ function SubscribeModal({
         <Modal
             title={
                 lang === "ar"
-                    ? "ابق قريبًا من الفرص"
-                    : "Stay close to opportunity"
+                    ? "اشترك في نشرة فرصك"
+                    : "Subscribe to Forasak"
             }
             onClose={onClose}
         >
@@ -120,10 +124,11 @@ function SubscribeModal({
                         }
                     }}
                 >
+                    <div className="postmark" aria-hidden="true"><Mail size={32}/><span>FORASAK ✳</span></div>
                     <p className="leading-8 text-[var(--ink-muted)]">
                         {lang === "ar"
-                            ? "موارد جديدة، بإيقاع هادئ."
-                            : "New resources, at a calm pace."}
+                            ? "تعرّف على أحدث الجلسات والورش والأدلة التي ننشرها، مباشرة في بريدك."
+                            : "Get our latest sessions, workshops and practical guides in your inbox."}
                     </p>
                     <label className="mt-6 grid gap-2 text-sm font-bold">
                         {lang === "ar" ? "البريد الإلكتروني" : "Email"}
@@ -139,11 +144,13 @@ function SubscribeModal({
                         <input name="consent" type="checkbox" required className="mt-1 size-4 accent-[var(--brand-deep)]" />
                         {lang === "ar" ? "أوافق على استلام رسائل فرصك ويمكنني إلغاء الاشتراك لاحقًا." : "I consent to Forasak mailing updates and can opt out later."}
                     </label>
+                    <details className="mt-4"><summary className="cursor-pointer font-bold">{lang==="ar"?"معلومات إضافية (اختياري)":"Optional information"}</summary>
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
                         <label className="grid gap-2 text-sm font-bold">{lang === "ar" ? "الفئة العمرية (اختياري)" : "Age range (optional)"}<select name="ageRange" className="h-11 rounded-2xl border border-slate-200 bg-slate-50 px-3"><option value="">—</option><option value="under-18">&lt;18</option><option value="18-24">18–24</option><option value="25-34">25–34</option><option value="35-plus">35+</option></select></label>
                         <label className="grid gap-2 text-sm font-bold">{lang === "ar" ? "الحالة الدراسية/العملية (اختياري)" : "Study/work status (optional)"}<select name="studyStatus" className="h-11 rounded-2xl border border-slate-200 bg-slate-50 px-3"><option value="">—</option><option value="student">{lang === "ar" ? "طالب" : "Student"}</option><option value="graduate">{lang === "ar" ? "خريج" : "Graduate"}</option><option value="working">{lang === "ar" ? "أعمل" : "Working"}</option><option value="other">{lang === "ar" ? "أخرى" : "Other"}</option></select></label>
                     </div>
                     <label className="mt-4 grid gap-2 text-sm font-bold">{lang === "ar" ? "كيف عرفت عنا؟ (اختياري)" : "How did you hear about us? (optional)"}<input name="discoverySource" className="h-11 rounded-2xl border border-slate-200 bg-slate-50 px-4" /></label>
+                    </details>
                     {error && <p role="alert" className="mt-3 text-sm font-bold text-[#ad4044]">{error}</p>}
                     <Button disabled={busy} className="mt-5 w-full">
                         {busy ? "..." : lang === "ar" ? "اشترك" : "Subscribe"}{" "}
@@ -191,7 +198,7 @@ function FeedbackModal({
                         setError("");
                         const form = new FormData(event.currentTarget);
                         try {
-                            await apiServices.submitFeedback(rating, String(form.get("message") ?? ""));
+                            await apiServices.submitFeedback(rating, String(form.get("message") ?? ""), String(form.get("name") ?? "").trim() || undefined);
                             setSent(true);
                         } catch (submissionError) {
                             setError(submissionError instanceof Error ? submissionError.message : "Unable to send feedback.");
@@ -205,6 +212,9 @@ function FeedbackModal({
                             ? "ما الشيء الذي يمكن أن يكون أوضح؟"
                             : "What could be clearer?"}{" "}
                     </p>
+                    <label className="mt-4 grid gap-2 font-bold">{lang==="ar"?"الاسم (اختياري)":"Name (optional)"}
+                        <input name="name" autoComplete="name" maxLength={100} className="rounded-xl border p-3"/>
+                    </label>
                     <div className="mt-5 flex gap-1" role="radiogroup" aria-label={lang === "ar" ? "التقييم" : "Rating"}>
                         {[1, 2, 3, 4, 5].map((value) => (
                             <button key={value} type="button" role="radio" aria-checked={rating === value} aria-label={`${value} / 5`} onClick={() => setRating(value as 1 | 2 | 3 | 4 | 5)} className="rounded-lg p-1 focus-visible:outline-2 focus-visible:outline-[var(--brand-deep)]">
@@ -244,58 +254,47 @@ function AppRouter() {
     const location = useLocation();
     const lang = useLang();
     const [modal, setModal] = useState<"subscribe" | "feedback" | null>(null);
-    const [feedbackReady, setFeedbackReady] = useState(() => {
-        const dismissedUntil = Number(localStorage.getItem("forasak.subscription.dismissedUntil") ?? 0);
-        return localStorage.getItem("forasak.subscription.subscribed") === "1" || sessionStorage.getItem("forasak.subscription.prompted") === "1" || dismissedUntil > Date.now();
-    });
-    const [authState, setAuthState] = useState<"checking" | "authenticated" | "anonymous">(() => window.location.pathname.startsWith("/admin") && window.location.pathname !== "/admin/login" ? "checking" : "anonymous");
+    const [authState, setAuthState] = useState<"checking" | "authenticated" | "anonymous">(() => routePath().startsWith("/admin") && routePath() !== "/admin/login" ? "checking" : "anonymous");
     const isAdmin = location.pathname.startsWith("/admin");
+    const protectedPage=isAdmin && location.pathname!=="/admin/login";
     useEffect(() => {
-        if (!isAdmin || location.pathname === "/admin/login") {
+        if (!protectedPage) {
             setAuthState("anonymous");
             return;
         }
+        let current=true;
         setAuthState("checking");
         void apiServices.me()
             .then(() => {
+                if(!current)return;
                 sessionStorage.setItem("forasak.admin.authenticated", "1");
                 setAuthState("authenticated");
             })
             .catch(() => {
+                if(!current)return;
                 sessionStorage.removeItem("forasak.admin.authenticated");
                 setAuthState("anonymous");
             });
-    }, [isAdmin, location.pathname]);
+        const expired=()=>{sessionStorage.removeItem("forasak.admin.authenticated");setAuthState("anonymous")};
+        window.addEventListener("forasak:expired",expired);
+        return ()=>{current=false;window.removeEventListener("forasak:expired",expired)};
+    }, [protectedPage]);
     useEffect(() => {
-        if (location.pathname.startsWith("/admin")) return;
+        if (isAdmin || modal || location.pathname==="/privacy") return;
         const suppression = Number(localStorage.getItem("forasak.subscription.dismissedUntil") ?? 0);
-        if (suppression > Date.now() || sessionStorage.getItem("forasak.subscription.prompted") === "1") return;
-        let prompted = false;
+        if (localStorage.getItem("forasak.subscription.subscribed")==="1" || suppression > Date.now() || sessionStorage.getItem("forasak.subscription.prompted") === "1") return;
         const prompt = () => {
-            if (prompted) return;
-            prompted = true;
+            const playing = Array.from(document.querySelectorAll("video")).some(video => !video.paused);
+            if (document.hidden || playing || document.querySelector('[role="dialog"],iframe[src*="youtube"]') || document.activeElement?.matches("input,select,textarea,[contenteditable=true]")) {
+                timer=window.setTimeout(prompt,2000);
+                return;
+            }
             sessionStorage.setItem("forasak.subscription.prompted", "1");
-            setFeedbackReady(false);
             setModal("subscribe");
-            window.removeEventListener("scroll", onScroll);
-            document.removeEventListener("mouseout", onExitIntent);
         };
-        const onScroll = () => {
-            const denominator = document.documentElement.scrollHeight - window.innerHeight;
-            if (denominator > 0 && window.scrollY / denominator >= 0.35) prompt();
-        };
-        const onExitIntent = (event: MouseEvent) => {
-            if (window.innerWidth > 768 && event.clientY <= 0) prompt();
-        };
-        window.addEventListener("scroll", onScroll, { passive: true });
-        document.addEventListener("mouseout", onExitIntent);
-        const timer = window.setTimeout(prompt, 3000);
-        return () => {
-            window.clearTimeout(timer);
-            window.removeEventListener("scroll", onScroll);
-            document.removeEventListener("mouseout", onExitIntent);
-        };
-    }, [location.pathname]);
+        let timer=window.setTimeout(prompt,6500);
+        return () => window.clearTimeout(timer);
+    }, [isAdmin,modal,location.pathname]);
     if (isAdmin)
         return (
             <>
@@ -307,7 +306,7 @@ function AppRouter() {
                     <Navigate to={`/admin/login?lang=${lang}`} replace />
                 ) : (
                     <AdminShell lang={lang}>
-                        <Suspense fallback={<div className="grid min-h-64 place-items-center text-sm font-bold text-slate-500">Loading administration…</div>}>
+                        <Suspense fallback={<div className="grid min-h-64 place-items-center text-sm font-bold text-slate-500">{lang==="ar"?"جار تحميل لوحة الإدارة…":"Loading administration…"}</div>}>
                           <Routes>
                             <Route
                                 path="/admin"
@@ -336,7 +335,7 @@ function AppRouter() {
             lang={lang}
             onSubscribe={() => setModal("subscribe")}
             onFeedback={() => setModal("feedback")}
-            feedbackEnabled={feedbackReady}
+            feedbackEnabled={!modal}
         >
             <Suspense fallback={<div className="grid min-h-[50vh] place-items-center text-sm font-bold text-slate-500">Loading…</div>}>
             <Routes>
@@ -354,7 +353,6 @@ function AppRouter() {
             {modal === "subscribe" && (
                 <SubscribeModal lang={lang} onClose={() => {
                     if (localStorage.getItem("forasak.subscription.subscribed") !== "1") localStorage.setItem("forasak.subscription.dismissedUntil", String(Date.now() + 7 * 24 * 60 * 60 * 1000));
-                    setFeedbackReady(true);
                     setModal(null);
                 }} />
             )}
@@ -365,27 +363,19 @@ function AppRouter() {
     );
 }
 
-function ScrollToTop() {
-    const location = useLocation();
-    useLayoutEffect(() => {
-        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-    }, [location.pathname, location.search]);
-    return null;
-}
-
 function AdminRoute({ lang }: { lang: "ar" | "en" }) {
     const { type, id, segment } = requireParams();
     if (type === "settings") return <AdminSettings lang={lang} />;
     if (type === "media") return <AdminMedia lang={lang} />;
     if (type === "categories") return <AdminCategories lang={lang} />;
     if (segment === "preview" && id && ["content", "team", "news", "stories"].includes(type)) return <AdminPreview type={type as "content" | "team" | "news" | "stories"} id={id} lang={lang} />;
-    if (id) return <AdminEditor type={type} id={id === "new" ? undefined : id} lang={lang} />;
+    if (id && ["team","content","news","stories","subscribers","feedback","inquiries"].includes(type)) return <AdminEditor key={type+id} type={type} id={id === "new" ? undefined : id} lang={lang} />;
     if (["team", "content", "news", "stories", "subscribers", "feedback", "inquiries"].includes(type))
-        return <AdminList type={type} lang={lang} />;
+        return <AdminList key={type} type={type} lang={lang} />;
     return <AdminGeneric type={type} />;
 }
 function requireParams() {
-    const path = window.location.pathname.split("/").filter(Boolean);
+    const path = routePath().split("/").filter(Boolean);
     return { type: path[1] ?? "overview", id: path[2], segment: path[3] };
 }
 
@@ -393,8 +383,9 @@ export default function App() {
     return (
         <ErrorBoundary>
             <ConfigProvider>
-                <BrowserRouter>
-                    <ScrollToTop />
+                <BrowserRouter basename={root || "/"}>
+                    <ScrollPosition />
+                    <Discovery />
                     <AppRouter />
                 </BrowserRouter>
             </ConfigProvider>

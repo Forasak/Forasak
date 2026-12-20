@@ -2,6 +2,13 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
+// Local ASP.NET development certificate. Production does not use the Vite proxy.
+const backend = {
+  target: process.env.FORASAK_DEV_API ?? "https://localhost:7158",
+  changeOrigin: true,
+  secure: false,
+};
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
@@ -12,36 +19,12 @@ export default defineConfig({
       ignored: ["**/playwright-report/**", "**/test-results/**", "**/dist/**"],
     },
     proxy: {
-      // The ASP.NET Core development profile listens on HTTPS 7158 and HTTP
-      // 5075. Keep the browser-facing app on 5173 and proxy API calls to the
-      // documented HTTPS listener. `secure: false` is scoped to this local
-      // development proxy only because the bundled developer certificate is
-      // not trusted by Node; production traffic remains HTTPS-validated.
-      "/api": {
-        target: "https://localhost:7158",
-        changeOrigin: true,
-        secure: false,
-      },
-      "/og": {
-        target: "https://localhost:7158",
-        changeOrigin: true,
-        secure: false,
-      },
-      "/robots.txt": {
-        target: "https://localhost:7158",
-        changeOrigin: true,
-        secure: false,
-      },
-      "/sitemap.xml": {
-        target: "https://localhost:7158",
-        changeOrigin: true,
-        secure: false,
-      },
-      "/uploads": {
-        target: "https://localhost:7158",
-        changeOrigin: true,
-        secure: false,
-      },
+      "/api": backend,
+      "/healthz": backend,
+      "/og": backend,
+      "/robots.txt": backend,
+      "/sitemap.xml": backend,
+      "/uploads": backend,
     },
   },
 });

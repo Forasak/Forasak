@@ -89,8 +89,16 @@ test.describe("public critical paths", () => {
     if (await page.getByRole("dialog").isVisible({ timeout: 3_000 }).catch(() => false)) {
       await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
     }
+    const delivery = page.waitForResponse(r => r.url().endsWith("/api/v1/inquiries") && r.request().method() === "POST");
     await contactForm.getByRole("button", { name: "Send message" }).click();
-    await expect(page.getByRole("alert")).toContainText(/service|request/i);
+    const result = await delivery;
+    if (result.status() === 200) {
+      expect(await result.json()).toMatchObject({ recorded: true, delivery: "sent" });
+      await expect(contactForm.getByRole("heading", { name: "Your message is in." })).toBeVisible();
+    } else {
+      expect([502, 503]).toContain(result.status());
+      await expect(page.getByRole("alert")).toContainText(/service|request/i);
+    }
 
     await page.goto("/support?lang=en");
     await expect(page.getByRole("heading", { name: "Support and collaboration" })).toBeVisible();
@@ -249,7 +257,8 @@ test.describe("authenticated critical paths", () => {
 
     await page.goto(`/team/${slug}?lang=en`);
     await expect(page.getByRole("heading", { name: "Automated team member" })).toBeVisible();
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${baseURL}/team/${slug}`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${baseURL}/team/${slug}?lang=en`);
+    await expect(page.locator('link[hreflang="ar"]')).toHaveAttribute("href", `${baseURL}/team/${slug}`);
     const socialCard = await request.get(`${baseURL}/api/v1/og/team/${slug}.png`);
     expect(socialCard.status()).toBe(200);
     expect(socialCard.headers()["content-type"]).toContain("image/png");

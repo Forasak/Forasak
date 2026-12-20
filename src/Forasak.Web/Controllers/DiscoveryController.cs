@@ -1,3 +1,4 @@
+using Forasak.Web.Services;
 using System.Xml.Linq;
 using Forasak.Domain.Entities;
 using Forasak.Infrastructure.Persistence;
@@ -16,17 +17,14 @@ public sealed class DiscoveryController(ForasakDbContext db, IConfiguration conf
     public ContentResult Robots()
     {
         var baseUrl = PublicBaseUrl();
-        return Content($"User-agent: *\nDisallow: /admin\nDisallow: /api/\nSitemap: {baseUrl}/sitemap.xml\n", "text/plain");
+        return Content($"User-agent: *\nDisallow: /admin\nDisallow: /api/admin/\nDisallow: /api/v1/admin/\nDisallow: /api/v1/auth/\nSitemap: {baseUrl}/sitemap.xml\n", "text/plain");
     }
 
     [HttpGet("sitemap.xml")]
     public async Task<ContentResult> Sitemap(CancellationToken cancellationToken)
     {
         var baseUrl = PublicBaseUrl();
-        var urls = new List<string>
-        {
-            "/", "/about", "/team", "/content", "/news", "/stories", "/contact", "/support",
-        };
+        var urls = PublicPages.Paths.ToList();
         urls.AddRange(await db.TeamMembers.AsNoTracking().Where(x => x.Status == PublishStatus.Published).Select(x => "/team/" + x.Slug).ToListAsync(cancellationToken));
         urls.AddRange(await db.ContentItems.AsNoTracking().Where(x => x.Status == PublishStatus.Published).Select(x => "/content/" + x.Slug).ToListAsync(cancellationToken));
         urls.AddRange(await db.NewsItems.AsNoTracking().Where(x => x.Status == PublishStatus.Published).Select(x => "/news/" + x.Slug).ToListAsync(cancellationToken));
@@ -36,12 +34,12 @@ public sealed class DiscoveryController(ForasakDbContext db, IConfiguration conf
         var document = new XDocument(
             new XDeclaration("1.0", "utf-8", "yes"),
             new XElement(ns + "urlset",
-                urls.Distinct(StringComparer.OrdinalIgnoreCase).Select(path => new XElement(
+                urls.Distinct(StringComparer.Ordinal).SelectMany(path => new[] { path, path + "?lang=en" }).Select(path => new XElement(
                     ns + "url",
                     new XElement(ns + "loc", baseUrl + path)))));
         return Content(document.ToString(SaveOptions.DisableFormatting), "application/xml");
     }
 
     private string PublicBaseUrl()
-        => (configuration["Public:BaseUrl"] ?? $"{Request.Scheme}://{Request.Host}").TrimEnd('/');
+        => PublicPages.Origin(Request, configuration);
 }

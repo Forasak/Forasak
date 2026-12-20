@@ -1,3 +1,4 @@
+import { root } from "./hosting";
 // Set the document language before React paints so the correct font stack and
 // text direction are selected on the first render, avoiding a font/layout swap.
 const lang = new URLSearchParams(window.location.search).get("lang") === "en" ? "en" : "ar";
@@ -15,6 +16,10 @@ for (const font of criticalFonts) {
   preload.as = "font";
   preload.type = "font/ttf";
   preload.crossOrigin = "anonymous";
-  preload.href = `./fonts/${font}`;
+  preload.href = root + `/fonts/${font}`;
   document.head.appendChild(preload);
 }
+
+const saved = localStorage.getItem("forasak.theme");
+document.documentElement.dataset.theme = saved === "dark" || (!saved && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+history.scrollRestoration = "manual";

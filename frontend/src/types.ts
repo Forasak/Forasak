@@ -14,6 +14,8 @@ export interface ContentItem {
   image?: string;
   date: string;
   duration: string;
+  instructor?:string;
+  courseKey?:string;
   outcomes: Localized[];
   status: Status;
   url?: string;

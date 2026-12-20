@@ -10,6 +10,28 @@ namespace Forasak.UnitTests;
 public sealed class AdminCrudTests
 {
     [Fact]
+    public async Task DashboardUsesAllRecordsAndOnlyActiveRecipients()
+    {
+        await using var db = NewDb();
+        for (var i = 0; i < 15; ++i)
+        {
+            db.ContentItems.Add(new ContentItem { Slug = Guid.NewGuid().ToString(), Type = ContentType.Courses, Status = i == 0 ? PublishStatus.Archived : PublishStatus.Published });
+        }
+        db.Subscribers.AddRange(new Subscriber { Email = "active@example.test", WelcomeDueAt = DateTimeOffset.UtcNow },
+            new Subscriber { Email = "old@example.test", UnsubscribedAt = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync();
+        var result = Assert.IsType<OkObjectResult>(await new AdminController(db).Dashboard(CancellationToken.None));
+        var data = System.Text.Json.JsonSerializer.SerializeToElement(result.Value);
+        Assert.Equal(1, data.GetProperty("summary").GetProperty("subscribers").GetInt32());
+        Assert.Equal(1, data.GetProperty("pendingWelcome").GetInt32());
+        Assert.Equal(12, data.GetProperty("content").GetArrayLength());
+        Assert.Equal(15, data.GetProperty("byType")[0].GetProperty("count").GetInt32());
+        Assert.Equal(14, data.GetProperty("published").GetInt32());
+        Assert.Equal(1, data.GetProperty("archived").GetInt32());
+        Assert.False(data.GetProperty("emailConfigured").GetBoolean());
+    }
+
+    [Fact]
     public async Task TeamImageUrlIsAcceptedAndStoredAfterClipboardNormalization()
     {
         await using var db = NewDb();

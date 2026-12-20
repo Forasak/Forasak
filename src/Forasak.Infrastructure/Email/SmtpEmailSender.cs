@@ -78,7 +78,13 @@ public sealed class SmtpEmailSender(IConfiguration configuration, ILogger<SmtpEm
             Body = textBody,
             IsBodyHtml = false,
         };
-        mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(htmlBody, System.Text.Encoding.UTF8, "text/html"));
+        var view = AlternateView.CreateAlternateViewFromString(htmlBody, System.Text.Encoding.UTF8, "text/html");
+        mail.AlternateViews.Add(view);
+        if (htmlBody.Contains("cid:forasak-logo", StringComparison.Ordinal))
+        {
+            var logo = typeof(SmtpEmailSender).Assembly.GetManifestResourceStream("Forasak.logo.webp")!;
+            view.LinkedResources.Add(new LinkedResource(logo, "image/webp") { ContentId = "forasak-logo" });
+        }
         using var smtp = new SmtpClient(Host, Port)
         {
             EnableSsl = !string.Equals(configuration["Email:UseSsl"], "false", StringComparison.OrdinalIgnoreCase),

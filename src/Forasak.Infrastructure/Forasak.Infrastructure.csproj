@@ -1,4 +1,5 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><EmbeddedResource Include="../../frontend/public/media/logo.webp" LogicalName="Forasak.logo.webp" /></ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Forasak.Application\Forasak.Application.csproj" />

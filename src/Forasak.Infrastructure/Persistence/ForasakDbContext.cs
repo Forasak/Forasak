@@ -32,6 +32,7 @@ public sealed class ForasakDbContext(DbContextOptions<ForasakDbContext> options)
         builder.Entity<NewsItem>().HasIndex(x => x.Slug).IsUnique();
         builder.Entity<StoryItem>().HasIndex(x => x.Slug).IsUnique();
         builder.Entity<Subscriber>().HasIndex(x => x.Email).IsUnique();
+        builder.Entity<Subscriber>().HasIndex(x => x.WelcomeDueAt);
         builder.Entity<Inquiry>().HasIndex(x => new { x.Status, x.CreatedAt });
         builder.Entity<FeedbackResponse>().HasIndex(x => x.CreatedAt);
         builder.Entity<SiteConfigurationVersion>().HasIndex(x => new { x.Revision, x.State }).IsUnique();

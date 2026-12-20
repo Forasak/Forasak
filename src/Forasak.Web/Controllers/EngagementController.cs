@@ -20,33 +20,17 @@ public sealed class EngagementController(ForasakDbContext db, IEmailSender email
             return BadRequest(new ProblemDetails { Title = "Consent is required.", Status = 400 });
         }
         var email = request.Email.Trim().ToLowerInvariant();
-        var existing = await db.Subscribers.SingleOrDefaultAsync(x => x.Email == email, ct);
-        var shouldSendWelcome = existing is null || existing.UnsubscribedAt is not null;
-        if (existing is null)
-        {
-            db.Subscribers.Add(new Subscriber { Email = email, AgeRange = request.AgeRange, StudyStatus = request.StudyStatus, DiscoverySource = request.DiscoverySource });
-        }
-        else if (existing.UnsubscribedAt is not null)
-        {
-            existing.UnsubscribedAt = null; existing.ConsentedAt = DateTimeOffset.UtcNow;
-        }
-        await db.SaveChangesAsync(ct);
-        if (shouldSendWelcome)
-        {
-            var template = EmailTemplate.Welcome(email, configuration["Email:BrandImageUrl"], configuration["Email:PublicSiteUrl"]);
-            try
-            {
-                await emailSender.SendMessageAsync(email, "أهلًا بك في مجتمع فرصك | Welcome to Forasak", template.Html, template.Text, ct);
-            }
-            catch (EmailNotConfiguredException exception)
-            {
-                return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails { Title = "Subscription saved, but welcome email delivery is not configured.", Detail = exception.Message, Status = 503 });
-            }
-            catch (Exception exception) when (exception is SmtpException or InvalidOperationException)
-            {
-                return StatusCode(StatusCodes.Status502BadGateway, new ProblemDetails { Title = "Subscription saved, but the welcome email could not be delivered.", Detail = exception.Message, Status = 502 });
-            }
-        }
+        // One atomic write per address. Repeated submissions cannot enqueue
+        // another welcome unless a previously cancelled consent is renewed.
+        var now = DateTimeOffset.UtcNow;
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO forasak."Subscribers" ("Id","Email","AgeRange","StudyStatus","DiscoverySource","ConsentedAt","WelcomeDueAt","WelcomeAttempts")
+            VALUES ({Guid.NewGuid()},{email},{request.AgeRange},{request.StudyStatus},{request.DiscoverySource},{now},{now},0)
+            ON CONFLICT ("Email") DO UPDATE SET "UnsubscribedAt"=NULL, "ConsentedAt"=EXCLUDED."ConsentedAt",
+                "WelcomeDueAt"=EXCLUDED."WelcomeDueAt", "WelcomeAttempts"=0,
+                "AgeRange"=EXCLUDED."AgeRange", "StudyStatus"=EXCLUDED."StudyStatus", "DiscoverySource"=EXCLUDED."DiscoverySource"
+            WHERE "Subscribers"."UnsubscribedAt" IS NOT NULL
+            """, ct);
         return Ok(new { subscribed = true });
     }
 
@@ -58,6 +42,7 @@ public sealed class EngagementController(ForasakDbContext db, IEmailSender email
         if (subscriber is not null && subscriber.UnsubscribedAt is null)
         {
             subscriber.UnsubscribedAt = DateTimeOffset.UtcNow;
+            subscriber.WelcomeDueAt = null;
             await db.SaveChangesAsync(ct);
         }
 
@@ -68,7 +53,7 @@ public sealed class EngagementController(ForasakDbContext db, IEmailSender email
     [HttpPost("feedback")]
     public async Task<IActionResult> Feedback(FeedbackRequest request, CancellationToken ct)
     {
-        db.FeedbackResponses.Add(new FeedbackResponse { Rating = request.Rating, Comment = string.IsNullOrWhiteSpace(request.Comment) ? null : request.Comment.Trim() });
+        db.FeedbackResponses.Add(new FeedbackResponse { Name = string.IsNullOrWhiteSpace(request.Name) ? null : request.Name.Trim(), Rating = request.Rating, Comment = string.IsNullOrWhiteSpace(request.Comment) ? null : request.Comment.Trim() });
         await db.SaveChangesAsync(ct);
         return Ok(new { recorded = true });
     }

@@ -121,39 +121,8 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-.nav-emoji {
-  display: inline-grid;
-  place-items: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  line-height: 1;
-  transform-origin: center;
-  animation: nav-emoji-burst 720ms cubic-bezier(.2,.85,.25,1.4);
-  filter: drop-shadow(0 4px 8px rgba(27, 38, 59, .18));
-}
-.nav-emoji-language { animation-name: nav-emoji-orbit; }
-.nav-emoji-theme { animation-name: nav-emoji-flare; }
-@keyframes nav-emoji-burst {
-  0% { opacity: 0; transform: scale(.35) rotate(-24deg); }
-  55% { opacity: 1; transform: scale(1.25) rotate(8deg); }
-  100% { transform: scale(1) rotate(0); }
-}
-@keyframes nav-emoji-orbit {
-  0% { opacity: 0; transform: scale(.3) rotate(-180deg); }
-  60% { opacity: 1; transform: scale(1.24) rotate(18deg); }
-  100% { transform: scale(1) rotate(0); }
-}
-@keyframes nav-emoji-flare {
-  0% { opacity: 0; transform: scale(.25) rotate(-80deg); filter: blur(4px) drop-shadow(0 0 0 transparent); }
-  55% { opacity: 1; transform: scale(1.35) rotate(22deg); filter: blur(0) drop-shadow(0 0 12px rgba(244, 175, 66, .75)); }
-  100% { transform: scale(1) rotate(0); filter: drop-shadow(0 4px 8px rgba(27, 38, 59, .18)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nav-emoji { animation: none; }
-}
-
 .page-transition {
-  animation: page-in 120ms ease-out both;
+  animation: page-in 380ms ease-out;
 }
 .video-player,
 .video-player .plyr,
@@ -319,7 +288,7 @@ html[data-theme="dark"] .fs-modal-panel textarea {
   border-color: var(--theme-border) !important;
   color: var(--theme-ink) !important;
 }
-html[data-theme="dark"] .theme-page main [class*="bg-white"] {
+html[data-theme="dark"] .theme-page main .bg-white {
   background-color: var(--theme-surface) !important;
 }
 html[data-theme="dark"] .theme-page main [class*="bg-[var(--surface-mint)]"] {
@@ -521,18 +490,6 @@ html[dir="rtl"] .fs-kicker {
 .fs-paper-cut {
   position: relative;
   isolation: isolate;
-}
-.fs-paper-cut::before {
-  position: absolute;
-  z-index: 2;
-  top: -42px;
-  right: 0;
-  left: 0;
-  height: 56px;
-  background: var(--fs-paper);
-  content: "";
-  clip-path: polygon(0 22%, 2% 10%, 4% 23%, 6% 18%, 8% 30%, 10% 16%, 12% 25%, 14% 12%, 16% 28%, 18% 17%, 20% 30%, 22% 14%, 24% 23%, 26% 12%, 28% 29%, 30% 16%, 32% 27%, 34% 13%, 36% 24%, 38% 15%, 40% 30%, 42% 18%, 44% 24%, 46% 14%, 48% 28%, 50% 16%, 52% 25%, 54% 13%, 56% 29%, 58% 17%, 60% 26%, 62% 14%, 64% 29%, 66% 18%, 68% 25%, 70% 13%, 72% 27%, 74% 16%, 76% 30%, 78% 18%, 80% 26%, 82% 15%, 84% 28%, 86% 17%, 88% 25%, 90% 12%, 92% 29%, 94% 18%, 96% 25%, 98% 11%, 100% 23%, 100% 100%, 0 100%);
-  pointer-events: none;
 }
 .fs-tilt-card {
   position: relative;

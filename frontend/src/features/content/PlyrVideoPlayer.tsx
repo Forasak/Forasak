@@ -36,7 +36,7 @@ export function PlyrVideoPlayer({ url, title, lang }: { url: string; title: stri
       const embed = document.createElement("div");
       embed.className = "plyr__video-embed";
       const iframe = document.createElement("iframe");
-      iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?origin=${encodeURIComponent(window.location.origin)}&iv_load_policy=3&modestbranding=1&rel=0&playsinline=1`;
+      iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?origin=${encodeURIComponent(window.location.origin)}&autoplay=1&iv_load_policy=3&modestbranding=1&rel=0&playsinline=1`;
       iframe.title = title;
       iframe.allow = "autoplay; fullscreen; picture-in-picture";
       iframe.allowFullscreen = true;
@@ -44,6 +44,7 @@ export function PlyrVideoPlayer({ url, title, lang }: { url: string; title: stri
       host.appendChild(embed);
       try {
         player = new Plyr(embed, {
+          autoplay: true,
           controls: ["play-large", "play", "progress", "current-time", "mute", "volume", "settings", "fullscreen"],
           youtube: { noCookie: true, rel: 0, modestbranding: 1 },
           i18n: lang === "ar" ? { play: "تشغيل", pause: "إيقاف مؤقت", seek: "تقديم", volume: "الصوت", mute: "كتم", unmute: "إلغاء الكتم", settings: "الإعدادات", fullscreen: "ملء الشاشة" } : undefined,

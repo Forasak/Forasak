@@ -1,6 +1,7 @@
+import { apiOrigin, preview } from "./hosting";
 import type { ContentItem, ContentType, NewsItem, StoryItem, TeamMember } from "./types";
 
-const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
+export const apiBase = apiOrigin;
 
 function encodeSlug(value: string) {
   let decoded = value;
@@ -33,10 +34,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     const headers = new Headers(init?.headers);
     if (!(init?.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    if (preview) throw new Error("API unavailable");
     response = await fetch(`${apiBase}/api/v1${path}`, { credentials: "include", ...init, headers });
   } catch {
     throw new ApiError("The Forasak service is unavailable. Check that the backend is running and try again.", 0);
   }
+  if(response.status===401 && path.startsWith("/admin/")) window.dispatchEvent(new Event("forasak:expired"));
   if (!response.ok) {
     const detail = await response.json().catch(() => undefined) as { title?: string; detail?: string; errors?: Record<string, string[]> } | undefined;
     throw new ApiError(detail?.detail ?? detail?.title ?? "The request could not be completed.", response.status, detail?.errors);
@@ -69,26 +72,37 @@ export function localizedApiError(error: unknown, lang: "ar" | "en") {
   return error.message;
 }
 const localized = (value: { ar: string; en: string }): [string, string] => [value.ar, value.en];
-const toContent = (item: any): ContentItem => ({ id: item.slug, type: String(item.type).toLowerCase() as ContentType, title: localized(item.title), summary: localized(item.summary), body: localized(item.body), image: item.image ?? undefined, date: item.date?.slice(0, 10) ?? "", duration: item.durationMinutes ? `${item.durationMinutes} min` : "", outcomes: (item.outcomes ?? []).map((x: string) => [x, x]), status: "published", url: item.resourceUrl ?? undefined });
+const toContent = (item: any): ContentItem => ({ id: item.slug, type: String(item.type).toLowerCase() as ContentType, title: localized(item.title), summary: localized(item.summary), body: localized(item.body), image: item.image ?? undefined, date: item.date?.slice(0, 10) ?? "", instructor:item.instructor, courseKey:item.courseKey, duration: item.durationMinutes ? `${item.durationMinutes} min` : "", outcomes: (item.outcomes ?? []).map((x: string) => [x, x]), status: "published", url: item.resourceUrl ?? undefined });
 const toTeam = (item: any): TeamMember => ({ id: item.slug, title: localized(item.name), role: localized(item.role), summary: localized(item.summary), body: localized(item.body), initial: item.name.ar?.[0] ?? "ف", image: item.image ?? undefined, professionalLinks: item.professionalLinks ?? [], quote: item.quote && typeof item.quote === "object" ? localized(item.quote) : undefined, tone: "teal", status: "published" });
 const toNews = (item: any): NewsItem => ({ id: item.slug, title: localized(item.title), summary: localized(item.summary), body: localized(item.body), type: item.type, date: item.date?.slice(0, 10) ?? "", image: item.image ?? undefined, url: item.externalUrl ?? undefined, status: "published" });
 const toStory = (item: any): StoryItem => ({ id: item.slug, title: localized(item.title), summary: localized(item.summary), body: localized(item.body), type: "story", image: item.image ?? "bridge.webp", url: item.externalUrl ?? undefined, date: "", status: "published" });
 
 export const apiServices = {
-  async listContent(filter?: string, query?: string): Promise<ContentItem[]> { const data = await request<{ items: any[] }>(`/content?${new URLSearchParams({ ...(filter && filter !== "all" ? { type: filter } : {}), ...(query ? { q: query } : {}) })}`); return data.items.map(toContent); },
-  async getContent(id: string): Promise<ContentItem | undefined> { try { return toContent(await request(`/content/${encodeSlug(id)}`)); } catch { return undefined; } },
+  async listContent(filter?: string, query?: string): Promise<ContentItem[]> {
+    const params=new URLSearchParams({pageSize:"50"});
+    if(filter && filter!=="all") params.set("type",filter);
+    if(query) params.set("q",query);
+    const result:ContentItem[]=[];
+    for(let page=1; ;page++){
+      params.set("page",String(page));
+      const data=await request<{items:Parameters<typeof toContent>[0][];total:number}>(`/content?${params}`);
+      result.push(...data.items.map(toContent));
+      if(!data.items.length || !(result.length<data.total)) return result;
+    }
+  },
+  async getContent(id: string): Promise<ContentItem | undefined> { try { return toContent(await request(`/content/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
   async listTeam(): Promise<TeamMember[]> { return (await request<any[]>("/team")).map(toTeam); },
-  async getTeam(id: string): Promise<TeamMember | undefined> { try { return toTeam(await request(`/team/${encodeSlug(id)}`)); } catch { return undefined; } },
+  async getTeam(id: string): Promise<TeamMember | undefined> { try { return toTeam(await request(`/team/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
   async listNews(): Promise<NewsItem[]> { return (await request<any[]>("/news")).map(toNews); },
-  async getNews(id: string): Promise<NewsItem | undefined> { try { return toNews(await request(`/news/${encodeSlug(id)}`)); } catch { return undefined; } },
+  async getNews(id: string): Promise<NewsItem | undefined> { try { return toNews(await request(`/news/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
   async listStories(): Promise<StoryItem[]> { return (await request<any[]>("/stories")).map(toStory); },
-  async getStory(id: string): Promise<StoryItem | undefined> { try { return toStory(await request(`/stories/${encodeSlug(id)}`)); } catch { return undefined; } },
+  async getStory(id: string): Promise<StoryItem | undefined> { try { return toStory(await request(`/stories/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
   async subscribe(email: string, consent = true, demographics?: { ageRange?: string; studyStatus?: string; discoverySource?: string }): Promise<void> { await request("/subscriptions", { method: "POST", body: JSON.stringify({ email, consent, ...demographics }) }); },
   async unsubscribe(email: string): Promise<void> { await request("/subscriptions/unsubscribe", { method: "POST", body: JSON.stringify({ email }) }); },
-  async submitFeedback(rating: 1 | 2 | 3 | 4 | 5, comment?: string): Promise<void> { await request("/feedback", { method: "POST", body: JSON.stringify({ rating, comment }) }); },
+  async submitFeedback(rating: 1 | 2 | 3 | 4 | 5, comment?: string, name?: string): Promise<void> { await request("/feedback", { method: "POST", body: JSON.stringify({ rating, comment, name }) }); },
   async submitInquiry(kind: "contact" | "support", message: string, name = "Website visitor", email = "forasak.eg@gmail.com", subject?: string): Promise<void> { await request("/inquiries", { method: "POST", body: JSON.stringify({ kind, message, name, email, subject }) }); },
   async adminSummary() { return await request<{ content: number; team: number; news: number; stories: number; subscribers: number; feedback: number; inquiries: number }>("/admin/summary"); },
-  async adminDashboard() { return await request<{ summary: { content: number; team: number; news: number; stories: number; subscribers: number; feedback: number; inquiries: number }; content: any[]; byType: Array<{ type: string; count: number }>; published: number; activity: Array<{ id: string; actor: string; action: string; resourceType: string; resourceId?: string; createdAt: string }> }>("/admin/dashboard"); },
+  async adminDashboard() { return await request<{ summary: { content: number; team: number; news: number; stories: number; subscribers: number; feedback: number; inquiries: number }; content: any[]; byType: Array<{ type: string; count: number }>; published: number; archived:number; pendingWelcome:number; openInquiries:number; emailConfigured:boolean; activity: Array<{ id: string; actor: string; action: string; resourceType: string; resourceId?: string; createdAt: string }> }>("/admin/dashboard"); },
   async adminActivity() { return await request<Array<{ id: string; actor: string; action: string; resourceType: string; resourceId?: string; createdAt: string }>>("/admin/activity?take=8"); },
   async adminList(type: string): Promise<any[]> { return await request<any[]>(`/admin/${type}`); },
   async adminFeedbackStats(): Promise<{ count: number; average: number }> { return await request<{ count: number; average: number }>("/admin/feedback/stats"); },

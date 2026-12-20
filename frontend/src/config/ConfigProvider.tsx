@@ -1,3 +1,4 @@
+import { apiOrigin, preview } from "../hosting";
 import {
     createContext,
     useCallback,
@@ -19,17 +20,18 @@ interface ConfigurationContextValue {
     refresh: () => Promise<void>;
     publish: (config: SiteConfiguration) => Promise<SiteConfiguration>;
     saveDraft: (config: SiteConfiguration) => Promise<SiteConfiguration>;
-    apiAvailable: boolean;
+    apiAvailable: boolean | null;
     lastSyncedAt: string | null;
 }
 
 const ConfigurationContext = createContext<ConfigurationContextValue | null>(
     null,
 );
-const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
+const apiBase = apiOrigin;
 
 async function fetchPublished(etag?: string) {
     const headers = etag ? { "If-None-Match": etag } : undefined;
+    if (preview) return { unchanged: false as const, etag: null, value: defaultSiteConfiguration };
     const response = await fetch(`${apiBase}/api/v1/site-config`, {
         headers,
         cache: "no-cache",
@@ -69,7 +71,7 @@ async function writeConfiguration(
 
 export function ConfigProvider({ children }: { children: ReactNode }) {
     const [config, setConfig] = useState(defaultSiteConfiguration);
-    const [apiAvailable, setApiAvailable] = useState(false);
+    const [apiAvailable, setApiAvailable] = useState<boolean | null>(null);
     const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
     const etag = useRef<string | undefined>(undefined);
 

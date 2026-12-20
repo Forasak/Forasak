@@ -4,7 +4,7 @@ using Forasak.Domain.Entities;
 namespace Forasak.Web.Models;
 
 public sealed record LocalizedText(string Ar, string En);
-public sealed record ContentResponse(Guid Id, string Slug, string Type, LocalizedText Title, LocalizedText Summary, LocalizedText Body, IReadOnlyList<string> Outcomes, string? Image, string? ResourceUrl, DateTimeOffset? Date, int? DurationMinutes);
+public sealed record ContentResponse(Guid Id, string Slug, string Type, LocalizedText Title, LocalizedText Summary, LocalizedText Body, IReadOnlyList<string> Outcomes, string? Image, string? ResourceUrl, DateTimeOffset? Date, int? DurationMinutes, string? Instructor = null, string? CourseKey = null);
 public sealed record TeamResponse(Guid Id, string Slug, LocalizedText Name, LocalizedText Role, LocalizedText Summary, LocalizedText Body, string? Image, LocalizedText? Quote, IReadOnlyList<string> ProfessionalLinks);
 public sealed record NewsResponse(Guid Id, string Slug, LocalizedText Title, LocalizedText Summary, LocalizedText Body, string Type, string? Image, string? ExternalUrl, DateTimeOffset? Date);
 public sealed record StoryResponse(Guid Id, string Slug, LocalizedText Title, LocalizedText Summary, LocalizedText Body, string? Image, string? ExternalUrl);
@@ -41,6 +41,7 @@ public sealed class BroadcastEmailRequest
 
 public sealed class FeedbackRequest
 {
+    [StringLength(100)] public string? Name { get; set; }
     [Range(1, 5)] public int Rating { get; set; }
     [StringLength(2000)] public string? Comment { get; set; }
 }
@@ -67,6 +68,8 @@ public sealed class ContentRequest
     [StringLength(1000)] public string? ResourceUrl { get; set; }
     public DateTimeOffset? Date { get; set; }
     [Range(1, 1440)] public int? DurationMinutes { get; set; }
+    [StringLength(120)] public string? Instructor { get; set; }
+    [StringLength(120)] public string? CourseKey { get; set; }
     public PublishStatus Status { get; set; } = PublishStatus.Draft;
 }
 

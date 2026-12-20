@@ -21,6 +21,12 @@ public static class UrlSafety
         {
             return false;
         }
+        if (allowRelative && candidate.StartsWith('/') && !candidate.Contains('\\') && !candidate.StartsWith("//", StringComparison.Ordinal))
+        {
+            normalized = candidate;
+            return true;
+        }
+
         if (Uri.TryCreate(candidate, UriKind.Absolute, out var absolute))
         {
             if (absolute.Scheme is not "http" and not "https" || string.IsNullOrWhiteSpace(absolute.Host))
@@ -28,12 +34,6 @@ public static class UrlSafety
                 return false;
             }
 
-            normalized = candidate;
-            return true;
-        }
-
-        if (allowRelative && candidate.StartsWith('/') && !candidate.StartsWith("//", StringComparison.Ordinal))
-        {
             normalized = candidate;
             return true;
         }

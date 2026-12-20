@@ -48,6 +48,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddScoped<DatabaseInitializer>();
+builder.Services.AddHostedService<Forasak.Web.WelcomeWorker>();
 builder.Services.AddScoped<ISiteConfigurationStore, PostgresSiteConfigurationStore>();
 builder.Services.AddHttpClient<SupabaseStorageService>();
 if (builder.Environment.IsDevelopment() && string.Equals(builder.Configuration["Media:Provider"], "Local", StringComparison.OrdinalIgnoreCase))
@@ -64,12 +65,13 @@ builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<AdminAuditMiddleware>();
 builder.Services.AddHealthChecks().AddDbContextCheck<ForasakDbContext>("database");
 var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
-if (!builder.Environment.IsDevelopment() && corsOrigins.Length == 0)
+if (corsOrigins.Contains("*", StringComparer.Ordinal) || (!builder.Environment.IsDevelopment() && corsOrigins.Length == 0))
 {
     throw new InvalidOperationException("Cors:Origins must contain the deployed frontend origin outside Development.");
 }
 builder.Services.AddCors(options => options.AddPolicy("frontend", policy => policy
     .WithOrigins(corsOrigins.Length > 0 ? corsOrigins : ["http://localhost:5173"])
+    .AllowCredentials()
     .AllowAnyHeader()
     .AllowAnyMethod()));
 builder.Services.AddRateLimiter(options =>
@@ -145,10 +147,6 @@ app.MapHealthChecks("/healthz");
 app.MapControllers();
 app.MapStaticAssets();
 
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
-
+app.UseFrontend();
 
 app.Run();

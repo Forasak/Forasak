@@ -28,7 +28,7 @@ public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSend
         team = await db.TeamMembers.CountAsync(ct),
         news = await db.NewsItems.CountAsync(ct),
         stories = await db.StoryItems.CountAsync(ct),
-        subscribers = await db.Subscribers.CountAsync(ct),
+        subscribers = await db.Subscribers.CountAsync(x => x.UnsubscribedAt == null, ct),
         feedback = await db.FeedbackResponses.CountAsync(ct),
         inquiries = await db.Inquiries.CountAsync(ct)
     });
@@ -42,7 +42,7 @@ public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSend
             team = await db.TeamMembers.CountAsync(ct),
             news = await db.NewsItems.CountAsync(ct),
             stories = await db.StoryItems.CountAsync(ct),
-            subscribers = await db.Subscribers.CountAsync(ct),
+            subscribers = await db.Subscribers.CountAsync(x => x.UnsubscribedAt == null, ct),
             feedback = await db.FeedbackResponses.CountAsync(ct),
             inquiries = await db.Inquiries.CountAsync(ct)
         };
@@ -50,7 +50,10 @@ public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSend
         var byType = await db.ContentItems.AsNoTracking().GroupBy(x => x.Type).Select(group => new { type = group.Key.ToString(), count = group.Count() }).ToListAsync(ct);
         var published = await db.ContentItems.AsNoTracking().CountAsync(x => x.Status == PublishStatus.Published, ct);
         var activity = await db.AdminAuditEvents.AsNoTracking().OrderByDescending(x => x.CreatedAt).Take(8).Select(x => new { x.Id, x.Actor, x.Action, x.ResourceType, x.ResourceId, x.CreatedAt }).ToListAsync(ct);
-        return Ok(new { summary, content, byType, published, activity });
+        var archived = await db.ContentItems.CountAsync(x => x.Status == PublishStatus.Archived, ct);
+        var pendingWelcome = await db.Subscribers.CountAsync(x => x.UnsubscribedAt == null && x.WelcomeDueAt != null, ct);
+        var openInquiries = await db.Inquiries.CountAsync(x => x.Status != SubmissionStatus.Resolved, ct);
+        return Ok(new { summary, content, byType, published, archived, activity, openInquiries, pendingWelcome, emailConfigured = emailSender?.IsConfigured == true });
     }
 
     [HttpGet("activity")]
@@ -317,7 +320,7 @@ public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSend
     public async Task<IActionResult> Subscribers(CancellationToken ct) => Ok(await db.Subscribers.AsNoTracking().OrderByDescending(x => x.ConsentedAt).Select(x => new { x.Id, x.Email, x.ConsentedAt, status = x.UnsubscribedAt == null ? "subscribed" : "unsubscribed", x.AgeRange, x.StudyStatus, x.DiscoverySource }).ToListAsync(ct));
 
     [HttpGet("feedback")]
-    public async Task<IActionResult> Feedback(CancellationToken ct) => Ok(await db.FeedbackResponses.AsNoTracking().OrderByDescending(x => x.CreatedAt).Select(x => new { x.Id, x.Rating, x.Comment, x.CreatedAt }).ToListAsync(ct));
+    public async Task<IActionResult> Feedback(CancellationToken ct) => Ok(await db.FeedbackResponses.AsNoTracking().OrderByDescending(x => x.CreatedAt).Select(x => new { x.Id, x.Name, x.Rating, x.Comment, x.CreatedAt }).ToListAsync(ct));
 
     [HttpGet("feedback/stats")]
     public async Task<IActionResult> FeedbackStats(CancellationToken ct)
@@ -332,6 +335,10 @@ public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSend
     [HttpPatch("inquiries/{id:guid}/status"), ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateInquiryStatus(Guid id, [FromBody] SubmissionStatus status, CancellationToken ct)
     {
+        if (!Enum.IsDefined(status))
+        {
+            return BadRequest();
+        }
         var item = await db.Inquiries.FindAsync([id], ct);
         if (item is null)
         {
@@ -553,7 +560,7 @@ public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSend
         return node;
     }
 
-    private static void Apply(ContentItem item, ContentRequest request) { item.Slug = EntitySlug(request.Slug, request.TitleEn, request.TitleAr, item.Id); item.Type = request.Type; item.CategoryId = request.CategoryId; item.TitleAr = (request.TitleAr ?? string.Empty).Trim(); item.TitleEn = (request.TitleEn ?? string.Empty).Trim(); item.SummaryAr = (request.SummaryAr ?? string.Empty).Trim(); item.SummaryEn = (request.SummaryEn ?? string.Empty).Trim(); item.BodyAr = (request.BodyAr ?? string.Empty).Trim(); item.BodyEn = (request.BodyEn ?? string.Empty).Trim(); item.OutcomesJson = JsonSerializer.Serialize(request.Outcomes ?? []); item.CoverMediaUrl = UrlSafety.Normalize(request.Image); item.ResourceUrl = UrlSafety.Normalize(request.ResourceUrl); item.EventDate = request.Date; item.DurationMinutes = request.DurationMinutes; item.Status = request.Status; item.UpdatedAt = DateTimeOffset.UtcNow; item.PublishedAt = request.Status == PublishStatus.Published ? item.PublishedAt ?? DateTimeOffset.UtcNow : item.PublishedAt; }
+    private static void Apply(ContentItem item, ContentRequest request) { item.Slug = EntitySlug(request.Slug, request.TitleEn, request.TitleAr, item.Id); item.Type = request.Type; item.CategoryId = request.CategoryId; item.TitleAr = (request.TitleAr ?? string.Empty).Trim(); item.TitleEn = (request.TitleEn ?? string.Empty).Trim(); item.SummaryAr = (request.SummaryAr ?? string.Empty).Trim(); item.SummaryEn = (request.SummaryEn ?? string.Empty).Trim(); item.BodyAr = (request.BodyAr ?? string.Empty).Trim(); item.BodyEn = (request.BodyEn ?? string.Empty).Trim(); item.OutcomesJson = JsonSerializer.Serialize(request.Outcomes ?? []); item.CoverMediaUrl = UrlSafety.Normalize(request.Image); item.ResourceUrl = UrlSafety.Normalize(request.ResourceUrl); item.EventDate = request.Date; item.Instructor = request.Instructor?.Trim(); item.CourseKey = request.CourseKey?.Trim(); item.DurationMinutes = request.DurationMinutes; item.Status = request.Status; item.UpdatedAt = DateTimeOffset.UtcNow; item.PublishedAt = request.Status == PublishStatus.Published ? item.PublishedAt ?? DateTimeOffset.UtcNow : item.PublishedAt; }
     private static void Apply(TeamMember item, TeamRequest request) { item.Slug = EntitySlug(request.Slug, request.NameEn, request.NameAr, item.Id); item.DisplayOrder = request.DisplayOrder; item.NameAr = (request.NameAr ?? string.Empty).Trim(); item.NameEn = (request.NameEn ?? string.Empty).Trim(); item.RoleAr = (request.RoleAr ?? string.Empty).Trim(); item.RoleEn = (request.RoleEn ?? string.Empty).Trim(); item.SummaryAr = (request.SummaryAr ?? string.Empty).Trim(); item.SummaryEn = (request.SummaryEn ?? string.Empty).Trim(); item.BodyAr = (request.BodyAr ?? string.Empty).Trim(); item.BodyEn = (request.BodyEn ?? string.Empty).Trim(); item.QuoteAr = request.QuoteAr?.Trim(); item.QuoteEn = request.QuoteEn?.Trim(); item.ImageUrl = UrlSafety.Normalize(request.Image); item.ProfessionalLinksJson = JsonSerializer.Serialize((request.ProfessionalLinks ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Select(UrlSafety.Normalize).Where(x => x is not null).ToArray()); item.Status = request.Status; item.UpdatedAt = DateTimeOffset.UtcNow; item.PublishedAt = request.Status == PublishStatus.Published ? item.PublishedAt ?? DateTimeOffset.UtcNow : item.PublishedAt; }
     private static void Apply(NewsItem item, NewsRequest request) { item.Slug = EntitySlug(request.Slug, request.TitleEn, request.TitleAr, item.Id); item.TitleAr = (request.TitleAr ?? string.Empty).Trim(); item.TitleEn = (request.TitleEn ?? string.Empty).Trim(); item.SummaryAr = (request.SummaryAr ?? string.Empty).Trim(); item.SummaryEn = (request.SummaryEn ?? string.Empty).Trim(); item.BodyAr = (request.BodyAr ?? string.Empty).Trim(); item.BodyEn = (request.BodyEn ?? string.Empty).Trim(); item.Type = (request.Type ?? "announcement").Trim(); item.ImageUrl = UrlSafety.Normalize(request.Image); item.ExternalUrl = UrlSafety.Normalize(request.ExternalUrl); item.EventDate = request.Date; item.Status = request.Status; item.UpdatedAt = DateTimeOffset.UtcNow; item.PublishedAt = request.Status == PublishStatus.Published ? item.PublishedAt ?? DateTimeOffset.UtcNow : item.PublishedAt; }
     private static void Apply(StoryItem item, StoryRequest request) { item.Slug = EntitySlug(request.Slug, request.TitleEn, request.TitleAr, item.Id); item.TitleAr = (request.TitleAr ?? string.Empty).Trim(); item.TitleEn = (request.TitleEn ?? string.Empty).Trim(); item.SummaryAr = (request.SummaryAr ?? string.Empty).Trim(); item.SummaryEn = (request.SummaryEn ?? string.Empty).Trim(); item.BodyAr = (request.BodyAr ?? string.Empty).Trim(); item.BodyEn = (request.BodyEn ?? string.Empty).Trim(); item.ImageUrl = UrlSafety.Normalize(request.Image); item.ExternalUrl = UrlSafety.Normalize(request.ExternalUrl); item.ConsentReference = request.ConsentReference?.Trim(); item.Status = request.Status; item.UpdatedAt = DateTimeOffset.UtcNow; item.PublishedAt = request.Status == PublishStatus.Published ? item.PublishedAt ?? DateTimeOffset.UtcNow : item.PublishedAt; }
