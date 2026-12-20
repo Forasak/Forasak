@@ -522,7 +522,7 @@ export function ReferenceLanding({
                                         <img
                                             loading="lazy"
                                             decoding="async"
-                                            src={step.image}
+                                            src={mediaSrc(step.image,"guide.webp")}
                                             alt=""
                                             className="aspect-[1.25] w-full object-cover transition duration-700 hover:scale-105"
                                         />

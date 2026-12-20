@@ -110,7 +110,7 @@ export function Logo({
             <span
                 className="brand-window">
                 <img
-                    src={config.branding.logoUrl}
+                    src={mediaSrc(config.branding.logoUrl,"logo.webp")}
                     alt={compact ? config.branding.websiteName["en"] : ""}
                     className="size-full object-cover"
                 />
