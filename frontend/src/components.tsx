@@ -505,7 +505,6 @@ export function PublicShell({
                 </div>
                 <div className="rights"><Link to={`/copyright?lang=${lang}`}>© {new Date().getFullYear()} Forasak · {lang==="ar"?"حقوق النشر":"Copyright"}</Link> · <span dir="rtl">بناة الجسر ورفقاء السير</span></div>
                 <div className="credit">
-                    <Link to={`/experience?lang=${lang}`}>{lang==="ar"?"عن تجربة التمرير":"Behind the scroll"}</Link>
                     <a dir="ltr" target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/abdo-al-adawy"><span>{lang==="ar"?"تطوير":"Developed by"}</span> Abdo Al Adawy <ArrowUpRight size={16}/></a>
                 </div>
             </footer>

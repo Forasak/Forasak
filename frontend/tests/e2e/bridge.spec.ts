@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-for (const [width, lang] of [
-  [390, "ar"],
-  [1366, "en"],
+for (const [width, lang, height] of [
+  [390, "ar", 820],
+  [1339, "ar", 532],
+  [1366, "en", 820],
 ] as const) {
   test(`bridge navigation and reading order at ${width}px`, async ({
     page,
@@ -10,7 +11,7 @@ for (const [width, lang] of [
     await page.addInitScript(() =>
       sessionStorage.setItem("forasak.subscription.prompted", "1"),
     );
-    await page.setViewportSize({ width, height: 820 });
+    await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/?lang=" + lang);
     const bridge = page.locator(".is-crossing");

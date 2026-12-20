@@ -9,7 +9,7 @@ export function crossing(
   const section = root.querySelector<HTMLElement>(".crossing")!;
   const media = gsap.matchMedia();
   media.add(
-    "(min-width: 951px) and (min-height: 610px), (max-width:950px) and (min-height:690px)",
+    "(min-width: 951px) and (min-height: 430px), (max-width:950px) and (min-height:690px)",
     () => {
       const slides = Array.from(
         section.querySelectorAll<HTMLElement>("article"),
