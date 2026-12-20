@@ -35,11 +35,11 @@ public sealed class PublicContentController(ForasakDbContext db) : ControllerBas
 
     [HttpGet("team")]
     public async Task<ActionResult<IReadOnlyList<TeamResponse>>> Team(CancellationToken ct)
-        => Ok(await db.TeamMembers.AsNoTracking().Where(x => x.Status == PublishStatus.Published).OrderBy(x => x.NameEn).Select(ToTeam).ToListAsync(ct));
+        => Ok((await db.TeamMembers.AsNoTracking().Where(x => x.Status == PublishStatus.Published).OrderBy(x => x.DisplayOrder).ThenBy(x => x.NameEn).ToListAsync(ct)).Select(ToTeamResponse).ToArray());
 
     [HttpGet("team/{slug}")]
     public async Task<ActionResult<TeamResponse>> TeamBySlug(string slug, CancellationToken ct)
-        => (await db.TeamMembers.AsNoTracking().Where(x => x.Slug == slug && x.Status == PublishStatus.Published).Select(ToTeam).SingleOrDefaultAsync(ct)) is { } item ? Ok(item) : NotFound();
+        => (await db.TeamMembers.AsNoTracking().Where(x => x.Slug == slug && x.Status == PublishStatus.Published).SingleOrDefaultAsync(ct)) is { } item ? Ok(ToTeamResponse(item)) : NotFound();
 
     [HttpGet("news")]
     public async Task<ActionResult<IReadOnlyList<NewsResponse>>> News(CancellationToken ct)
@@ -57,8 +57,8 @@ public sealed class PublicContentController(ForasakDbContext db) : ControllerBas
     public async Task<ActionResult<StoryResponse>> StoryBySlug(string slug, CancellationToken ct)
         => (await db.StoryItems.AsNoTracking().Where(x => x.Slug == slug && x.Status == PublishStatus.Published).Select(ToStory).SingleOrDefaultAsync(ct)) is { } item ? Ok(item) : NotFound();
 
-    private static ContentResponse ToContentResponse(ContentItem x) => new(x.Id, x.Slug, x.Type.ToString().ToLowerInvariant(), new(x.TitleAr, x.TitleEn), new(x.SummaryAr, x.SummaryEn), new(x.BodyAr, x.BodyEn), JsonSerializer.Deserialize<string[]>(x.OutcomesJson) ?? [], x.CoverMediaUrl, x.ResourceUrl, x.EventDate, x.DurationMinutes);
-    private static readonly System.Linq.Expressions.Expression<Func<TeamMember, TeamResponse>> ToTeam = x => new(x.Id, x.Slug, new(x.NameAr, x.NameEn), new(x.RoleAr, x.RoleEn), new(x.SummaryAr, x.SummaryEn), new(x.BodyAr, x.BodyEn), x.ImageUrl, x.QuoteEn ?? x.QuoteAr);
+    private static ContentResponse ToContentResponse(ContentItem x) => new(x.Id, x.Slug, x.Type.ToString().ToLowerInvariant(), new(x.TitleAr, x.TitleEn), new(x.SummaryAr, x.SummaryEn), new(x.BodyAr, x.BodyEn), JsonSerializer.Deserialize<string[]>(x.OutcomesJson) ?? [], x.CoverMediaUrl, x.ResourceUrl, x.EventDate, x.DurationMinutes, x.Instructor, x.CourseKey);
+    private static TeamResponse ToTeamResponse(TeamMember x) => new(x.Id, x.Slug, new(x.NameAr, x.NameEn), new(x.RoleAr, x.RoleEn), new(x.SummaryAr, x.SummaryEn), new(x.BodyAr, x.BodyEn), x.ImageUrl, string.IsNullOrWhiteSpace(x.QuoteAr) && string.IsNullOrWhiteSpace(x.QuoteEn) ? null : new(x.QuoteAr ?? string.Empty, x.QuoteEn ?? string.Empty), JsonSerializer.Deserialize<string[]>(x.ProfessionalLinksJson ?? "[]") ?? []);
     private static readonly System.Linq.Expressions.Expression<Func<NewsItem, NewsResponse>> ToNews = x => new(x.Id, x.Slug, new(x.TitleAr, x.TitleEn), new(x.SummaryAr, x.SummaryEn), new(x.BodyAr, x.BodyEn), x.Type, x.ImageUrl, x.ExternalUrl, x.EventDate);
     private static readonly System.Linq.Expressions.Expression<Func<StoryItem, StoryResponse>> ToStory = x => new(x.Id, x.Slug, new(x.TitleAr, x.TitleEn), new(x.SummaryAr, x.SummaryEn), new(x.BodyAr, x.BodyEn), x.ImageUrl, x.ExternalUrl);
 }

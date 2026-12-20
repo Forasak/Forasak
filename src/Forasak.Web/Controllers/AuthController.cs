@@ -22,6 +22,10 @@ public sealed class AuthController(SignInManager<ApplicationUser> signInManager,
             return Unauthorized(new ProblemDetails { Title = "Invalid administrator credentials.", Status = 401 });
         }
         var result = await signInManager.PasswordSignInAsync(user, request.Password, isPersistent: false, lockoutOnFailure: true);
+        if (result.IsLockedOut)
+        {
+            return StatusCode(423, new ProblemDetails { Title = "Administrator account temporarily locked.", Status = 423 });
+        }
         return result.Succeeded ? Ok(new { authenticated = true }) : Unauthorized(new ProblemDetails { Title = "Invalid administrator credentials.", Status = 401 });
     }
 

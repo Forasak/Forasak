@@ -35,6 +35,20 @@ public sealed class SiteConfigurationController(ISiteConfigurationStore store) :
         return Ok(await store.GetHistoryAsync(cancellationToken));
     }
 
+    [Authorize(Roles = "Admin"), HttpDelete("/api/v1/admin/site-config/history/{revision:int}"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteHistory(int revision, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await store.DeleteHistoryAsync(revision, cancellationToken);
+            return NoContent();
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Conflict(new ProblemDetails { Title = "Configuration revision cannot be deleted.", Detail = exception.Message, Status = 409 });
+        }
+    }
+
     [Authorize(Roles = "Admin"), HttpPost("/api/v1/admin/site-config/draft"), ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveDraft([FromBody] JsonObject configuration, CancellationToken cancellationToken)
     {
@@ -60,6 +74,6 @@ public sealed class SiteConfigurationController(ISiteConfigurationStore store) :
         catch (InvalidOperationException exception) { return BadRequest(new ProblemDetails { Title = "Invalid configuration.", Detail = exception.Message, Status = 400 }); }
     }
 
-    private string Actor() => Request.Headers["X-Forasak-Admin-Actor"].ToString() is { Length: > 0 } actor ? actor : "local-admin";
+    private string Actor() => User.Identity?.Name ?? User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "admin";
     private static int ReadRevision(JsonObject configuration) => configuration["revision"]?.GetValue<int>() ?? 1;
 }

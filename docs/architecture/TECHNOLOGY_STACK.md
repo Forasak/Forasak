@@ -7,7 +7,7 @@
 - **Web Framework**: ASP.NET Core MVC + Razor Views (`net10.0`).
 - **Authentication**: ASP.NET Core Identity (`Admin` role only per `D-02`).
 - **ORM / Driver**: Entity Framework Core 10 + `Npgsql.EntityFrameworkCore.PostgreSQL`.
-- **OG Image Generation (`D-08`)**: Candidate `SkiaSharp` + `HarfBuzzSharp` (for Arabic shaping/BiDi) — to be validated in `POC-06`.
+- **OG Image Generation (`D-08`)**: `SkiaSharp` + `SkiaSharp.HarfBuzz` with the Cairo font and explicit Windows/Linux native assets; published team/story cards are generated server-side with Arabic shaping/BiDi.
 
 ## 2. Frontend
 - **Templating**: Server-rendered Razor Views (SEO-friendly, fast LCP, low JS overhead).

@@ -1,6 +1,8 @@
 # PostgreSQL Database Architecture & ERD
 
 ## 1. Schema Organization (Logical Separation, `FR-27` / Section 7.2)
+
+This document is the approved logical target. The applied EF Core physical schema uses the `forasak` PostgreSQL schema and currently includes the `AdminAuditEvents` table for protected administrative mutation history; see `docs/database/DATABASE_DESIGN.md` and the final verification report for the authoritative applied model.
 - `cms`: Publicly publishable domain entities (`categories`, `media_assets`, `team_members`, `content_items`, `news_items`, `success_stories`, `site_settings`).
 - `engagement`: Private user submissions (`subscribers`, `feedback_submissions`, `inquiries`).
 - `identity`: ASP.NET Core Identity tables (`asp_net_users`, `asp_net_roles`, etc.) — single `Admin` role (`D-02`).

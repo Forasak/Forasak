@@ -1,15 +1,74 @@
-import { useEffect, useState } from "react";
-import { apiServices } from "../../services";
 import type { Lang } from "../../types";
+import type { apiServices } from "../../services";
+import { label } from "./labels";
+type Dashboard = Awaited<ReturnType<typeof apiServices.adminDashboard>>;
 
-export function AnalyticsPanels({ lang }: { lang: Lang }) {
-  const [rows, setRows] = useState<any[]>([]);
-  const [feedback, setFeedback] = useState(0);
-  useEffect(() => { void apiServices.adminList("content").then(setRows); void apiServices.adminSummary().then((x) => setFeedback(x.feedback)); }, []);
-  const groups = ["Sessions", "Workshops", "Courses", "Articles", "Guides"].map((name) => ({ name, value: rows.filter((row) => row.type === name).length }));
-  const published = rows.filter((row) => row.status === "Published").length;
-  return <section className="mt-8 grid gap-5 xl:grid-cols-[1.3fr_.7fr]" aria-label={lang === "ar" ? "إحصاءات السجلات" : "Record statistics"}>
-    <div className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="text-lg font-extrabold">{lang === "ar" ? "المحتوى حسب النوع" : "Content by type"}</h2><div className="mt-5 grid gap-3">{groups.map((item) => <div key={item.name} className="grid grid-cols-[100px_1fr_40px] items-center gap-3 text-sm"><span>{item.name}</span><div className="h-3 rounded-full bg-slate-100"><div className="h-3 rounded-full bg-[var(--brand-turquoise)]" style={{ width: `${rows.length ? Math.max((item.value / rows.length) * 100, item.value ? 5 : 0) : 0}%` }} /></div><strong>{item.value}</strong></div>)}</div></div>
-    <div className="rounded-3xl border border-slate-200 bg-white p-5"><h2 className="text-lg font-extrabold">{lang === "ar" ? "الحالة" : "Lifecycle"}</h2><p className="mt-4 text-4xl font-extrabold text-[var(--brand-deep)]">{published}</p><p className="text-sm text-slate-500">{lang === "ar" ? "سجلات منشورة" : "published records"}</p><div className="mt-6 border-t border-slate-100 pt-4 text-sm text-slate-500">{lang === "ar" ? `ردود فعل مسجلة: ${feedback}` : `Recorded feedback: ${feedback}`}</div></div>
-  </section>;
+export function AnalyticsPanels({
+    lang,
+    data,
+}: {
+    lang: Lang;
+    data: Dashboard;
+}) {
+    const ar = lang === "ar";
+    const {
+        published,
+        archived,
+        summary: { content: total },
+    } = data;
+    const draft = Math.max(0, total - published - archived);
+    const share = (n: number) => (100 * n) / Math.max(total, 1);
+    const kinds = ["Sessions", "Workshops", "Courses", "Articles", "Guides"];
+    const values = kinds.map(
+        (k) =>
+            data.byType.find((x) => x.type.toLowerCase() === k.toLowerCase())
+                ?.count ?? 0,
+    );
+    return (
+        <div className="analytics">
+            <section className="panel">
+                <h2>{ar ? "توزيع المحتوى" : "Content by type"}</h2>
+                <div className="bars">
+                    {kinds.map((kind, i) => (
+                        <div key={kind}>
+                            <span>{label(kind, lang)}</span>
+                            <div>
+                                <i style={{ width: share(values[i]) + "%" }} />
+                            </div>
+                            <b>{values[i]}</b>
+                        </div>
+                    ))}
+                </div>
+            </section>
+            <section className="panel">
+                <h2>{ar ? "حالة النشر" : "Publication status"}</h2>
+                <div className="publication">
+                    <div
+                        className="ring"
+                        style={{
+                            background: total
+                                ? `conic-gradient(#15b7a4 ${share(published)}%,#f4af42 0 ${share(published + draft)}%,var(--track) 0)`
+                                : "var(--track)",
+                        }}
+                    >
+                        <div>
+                            <strong>{total}</strong>
+                            <small>
+                                {ar ? "إجمالي السجلات" : "Total records"}
+                            </small>
+                        </div>
+                    </div>
+                    <div className="legend">
+                        {["Published", "Draft", "Archived"].map((key, i) => (
+                            <p key={key}>
+                                <i />
+                                {label(key, lang)}
+                                <b>{[published, draft, archived][i]}</b>
+                            </p>
+                        ))}
+                    </div>
+                </div>
+            </section>
+        </div>
+    );
 }

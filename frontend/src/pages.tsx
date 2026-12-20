@@ -1,4 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { root, routePath } from "./hosting";
+import {Discovery} from "./features/Discovery";
+import {Experience} from "./features/landing/Experience";
+import { RemoteState, useResource } from "./features/RemoteState";
+import { LessonVideo } from "./features/content/LessonVideo";
+import { lazy, useCallback, useEffect, useMemo, useState } from "react";
 import {
     ArrowLeft,
     ArrowUpRight,
@@ -12,25 +17,22 @@ import {
     Play,
     Search,
     Send,
-    ShieldCheck,
     Users,
     X,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { categories, content, mockStore, news, stories, team } from "./data";
-import { apiServices } from "./services";
+import { categories } from "./data";
+import { apiServices, localizedApiError } from "./services";
 import {
     BackLink,
     AdminHeader,
     Button,
     EmptyState,
     MediaCard,
+    mediaSrc,
     pick,
     Reveal,
     SectionHeading,
-    StatCard,
-    useLang,
-    useReducedMotion,
 } from "./components";
 import type { ContentItem, Lang, NewsItem, StoryItem, TeamMember } from "./types";
 import { useSiteConfig } from "./config/ConfigProvider";
@@ -39,16 +41,19 @@ import {
     type MotionPreset,
     type SiteConfiguration,
 } from "./config/siteConfig";
-import { AnalyticsPanels } from "./features/administration/AnalyticsPanels";
-import { DataTable } from "./features/administration/DataTable";
-import type { ColumnDef } from "@tanstack/react-table";
-import { MotionReveal } from "./features/motion/MotionReveal";
-import { AdminDashboardView } from "./features/administration/AdminDashboardView";
-import { AdminListView } from "./features/administration/AdminListView";
-import { ScrollJourney } from "./features/motion/ScrollJourney";
-import { StoryFeatures } from "./features/motion/StoryFeatures";
 import { ReferenceLanding } from "./features/landing/ReferenceLanding";
-import { ScrollWords } from "./features/motion/ScrollWords";
+import { catalogue, lessons } from "./features/content/courses";
+import { isYoutubeVideo } from "./features/content/PlyrVideoPlayer";
+
+// Keep administration-only code out of the public route chunk. These imports
+// are requested only after an authenticated administrator opens the relevant
+// screen.
+const LazyAdminDashboardView = lazy(async () => ({ default: (await import("./features/administration/AdminDashboardView")).AdminDashboardView }));
+const LazyAdminListView = lazy(async () => ({ default: (await import("./features/administration/AdminListView")).AdminListView }));
+const LazyAdminEditorView = lazy(async () => ({ default: (await import("./features/administration/AdminEditorView")).AdminEditorView }));
+const LazyAdminMediaView = lazy(async () => ({ default: (await import("./features/administration/AdminMediaView")).AdminMediaView }));
+const LazyAdminCategoriesView = lazy(async () => ({ default: (await import("./features/administration/AdminCategoriesView")).AdminCategoriesView }));
+const LazyAdminEngagementView = lazy(async () => ({ default: (await import("./features/administration/AdminEngagementView")).AdminEngagementView }));
 
 const copy = (lang: Lang, ar: string, en: string) => (lang === "ar" ? ar : en);
 
@@ -62,7 +67,7 @@ function PageIntro({
     description: string;
 }) {
     return (
-        <section className="relative overflow-hidden border-b-2 border-[var(--brand-navy)] bg-[#f0ece8]">
+        <section className="intro relative overflow-hidden bg-[#f0ece8]">
             <div className="pointer-events-none absolute -end-24 -top-28 size-80 rounded-full bg-[var(--brand-turquoise)]/25 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-32 start-1/3 size-96 rounded-full bg-[var(--brand-yellow)]/35 blur-3xl" />
             <div className="relative mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-32">
@@ -70,253 +75,13 @@ function PageIntro({
                     {eyebrow}
                 </p>
                 <h1 className="fs-display max-w-5xl text-[clamp(4rem,9vw,9rem)] text-[var(--brand-navy)]">
-                    <ScrollWords lineByLine scrollLinked={false} text={title} />
+                    {title}
                 </h1>
                 <p className="mt-8 max-w-2xl text-base font-semibold leading-8 text-[var(--ink-muted)] sm:text-lg">
-                    <ScrollWords className="block" text={description} />
+                    {description}
                 </p>
             </div>
         </section>
-    );
-}
-
-function LegacyHome({ lang, onSubscribe }: { lang: Lang; onSubscribe: () => void }) {
-    const featured = content.slice(0, 3);
-    const reducedMotion = useReducedMotion();
-    return (
-        <>
-            <section className="relative overflow-hidden bg-[var(--brand-turquoise)]">
-                <div className="motion-orb pointer-events-none absolute -end-24 -top-32 size-96 rounded-full bg-[var(--brand-turquoise)]/20 blur-3xl" />
-                <div
-                    className="motion-orb pointer-events-none absolute -bottom-40 start-1/4 size-96 rounded-full bg-[var(--brand-yellow)]/15 blur-3xl"
-                    style={{ animationDelay: "-3s" }}
-                />
-                <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.05fr_.95fr] lg:py-28">
-                    <Reveal className="relative z-10">
-                        <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/75 px-4 py-2 text-sm font-extrabold text-[var(--brand-deep)]">
-                            <HeartHandshake size={16} />
-                            {copy(
-                                lang,
-                                "بُناة الجسر ورفقاء السير",
-                                "Building bridges to opportunity",
-                            )}
-                        </p>
-                        <h1 className="max-w-3xl text-5xl font-extrabold leading-[1.08] tracking-tight text-[var(--brand-navy)] sm:text-7xl">
-                            {copy(
-                                lang,
-                                "نساعدك على فهم الفرص المناسبة لك والاستعداد لها",
-                                "Helping you understand and prepare for opportunities that fit you",
-                            )}
-                        </h1>
-                        <p className="mt-6 max-w-xl text-lg leading-9 text-[var(--ink-muted)]">
-                            {copy(
-                                lang,
-                                "فُرصك مجتمع شبابي تطوعي يقدّم معرفة وإرشادًا عمليًا للشباب، ويدعم الآباء والمؤسسات في رحلتهم.",
-                                "Forasak is a volunteer youth community offering practical knowledge and guidance to young people, parents and institutions.",
-                            )}
-                        </p>
-                        <div className="mt-8 flex flex-wrap gap-3">
-                            <Button
-                                className="bg-[var(--brand-yellow)] hover:bg-[#ffc264]"
-                                onClick={() =>
-                                    document
-                                        .getElementById("featured")
-                                        ?.scrollIntoView({
-                                            behavior: reducedMotion
-                                                ? "auto"
-                                                : "smooth",
-                                        })
-                                }
-                            >
-                                {copy(
-                                    lang,
-                                    "استكشف الفرص",
-                                    "Explore opportunities",
-                                )}{" "}
-                                <ArrowLeft size={18} />
-                            </Button>
-                            <Link
-                                to={`/about?lang=${lang}`}
-                                className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-[var(--brand-navy)]/15 bg-[var(--surface-mint)] px-5 font-bold text-[var(--brand-navy)] transition hover:-translate-y-0.5 hover:border-[var(--brand-turquoise)]"
-                            >
-                                {copy(lang, "اعرف أكثر", "Learn more")}{" "}
-                                <ArrowUpRight size={18} />
-                            </Link>
-                        </div>
-                    </Reveal>
-                    <Reveal delay={120} className="relative">
-                        <div className="relative mx-auto aspect-square max-w-[520px] overflow-hidden rounded-[38px] bg-[var(--surface-mint)] p-3 shadow-[0_32px_80px_rgba(27,38,59,.18)]">
-                            <img
-                                src="/media/bridge.webp"
-                                alt=""
-                                className="motion-marquee size-full rounded-[30px] object-cover"
-                            />
-                            <div className="absolute bottom-8 start-8 rounded-2xl bg-white/95 p-4 shadow-xl backdrop-blur">
-                                <p className="text-3xl font-extrabold text-[var(--brand-navy)]">
-                                    01
-                                </p>
-                                <p className="text-xs font-bold text-[var(--ink-muted)]">
-                                    {copy(lang, "خطوة واضحة", "Clear step")}
-                                </p>
-                            </div>
-                        </div>
-                    </Reveal>
-                </div>
-            </section>
-            <section
-                id="featured"
-                className="mx-auto max-w-7xl rounded-[32px] bg-[var(--surface-mint)] px-5 py-20 sm:px-8 sm:py-28"
-            >
-                <Reveal>
-                    <SectionHeading
-                        eyebrow={copy(lang, "المحتوى", "The hub")}
-                        title={copy(
-                            lang,
-                            "فرص عملية تبدأ من مكانك",
-                            "Practical opportunities, starting where you are",
-                        )}
-                        description={copy(
-                            lang,
-                            "اختيارات صغيرة ومركّزة تساعدك على التعلم، الاستعداد، والتقدم.",
-                            "Focused choices to help you learn, prepare, and move forward.",
-                        )}
-                    />
-                </Reveal>
-                <div className="grid gap-5 md:grid-cols-3">
-                    {featured.map((item, index) => (
-                        <Reveal key={item.id} delay={index * 80}>
-                            <MediaCard
-                                title={pick(item.title, lang)}
-                                summary={pick(item.summary, lang)}
-                                image={item.image}
-                                href={`/content/${item.id}?lang=${lang}`}
-                            />
-                        </Reveal>
-                    ))}
-                </div>
-            </section>
-            <ScrollJourney lang={lang} />
-            <section className="bg-[var(--surface-mint)] text-[var(--brand-navy)]">
-                <div className="mx-auto grid max-w-7xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_1.3fr] lg:items-center lg:py-24">
-                    <Reveal>
-                        <p className="mb-3 text-sm font-extrabold uppercase tracking-[.18em] text-[var(--brand-deep)]">
-                            {copy(lang, "لماذا فرصك؟", "Why Forasak?")}
-                        </p>
-                        <h2 className="max-w-lg text-3xl font-extrabold leading-tight sm:text-5xl">
-                            {copy(
-                                lang,
-                                "الطريق أوضح عندما لا تمشيه وحدك.",
-                                "The path is clearer when you do not walk it alone.",
-                            )}
-                        </h2>
-                    </Reveal>
-                    <div className="grid gap-4 sm:grid-cols-3">
-                        <StatCard
-                            label={copy(
-                                lang,
-                                "موارد عملية",
-                                "Practical resources",
-                            )}
-                            value={content.filter((item) => item.status === "published").length}
-                            tone="teal"
-                        />
-                        <StatCard
-                            label={copy(
-                                lang,
-                                "أعضاء الفريق المنشورون",
-                                "Published team records",
-                            )}
-                            value={team.filter((member) => member.status === "published").length}
-                            tone="yellow"
-                        />
-                        <StatCard
-                            label={copy(lang, "أنواع المحتوى", "Content types")}
-                            value={categories.length}
-                            tone="coral"
-                        />
-                    </div>
-                </div>
-            </section>
-            <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
-                <Reveal>
-                    <div className="relative overflow-hidden rounded-[32px] bg-[#dff6f0] p-8 sm:p-14">
-                        <div className="pointer-events-none absolute -end-12 -top-20 size-64 rounded-full border-[32px] border-white/15" />
-                        <p className="relative text-sm font-extrabold uppercase tracking-[.18em] text-[var(--brand-deep)]">
-                            {copy(
-                                lang,
-                                "كن قريبًا من الفرص",
-                                "Stay close to opportunity",
-                            )}
-                        </p>
-                        <h2 className="relative mt-3 max-w-2xl text-3xl font-extrabold leading-tight text-[var(--brand-navy)] sm:text-5xl">
-                            {copy(
-                                lang,
-                                "رسالة واحدة. خطوة جديدة.",
-                                "One message. One new step.",
-                            )}
-                        </h2>
-                        <p className="relative mt-4 max-w-xl leading-8 text-[var(--brand-navy)]/75">
-                            {copy(
-                                lang,
-                                "اشترك لتصلك الموارد والجلسات الجديدة بهدوء وبدون ضوضاء.",
-                                "Subscribe to receive new resources and sessions, without the noise.",
-                            )}
-                        </p>
-                        <Button
-                            className="relative mt-7 bg-[var(--brand-navy)] text-white hover:bg-[#273650]"
-                            onClick={onSubscribe}
-                        >
-                            {copy(lang, "اشترك الآن", "Subscribe now")}{" "}
-                            <ArrowLeft size={18} />
-                        </Button>
-                    </div>
-                </Reveal>
-            </section>
-        </>
-    );
-}
-
-function LegacyStoryHome({ lang, onSubscribe }: { lang: Lang; onSubscribe: () => void }) {
-    const reducedMotion = useReducedMotion();
-    const frictionPoints: Array<[string, string, string, string, string]> = [
-        ["01", "من أين أبدأ؟", "Where do I start?", "bg-[#ffeded]", "text-[#ad4044]"],
-        ["02", "كيف أختار؟", "How do I choose?", "bg-[#fff5df]", "text-[#9a650b]"],
-        ["03", "كيف أقدّم نفسي؟", "How do I present myself?", "bg-[var(--surface-mint)]", "text-[var(--brand-deep)]"],
-        ["04", "من يساعدني؟", "Who can help me?", "bg-[#e8edf6]", "text-[var(--brand-navy)]"],
-    ];
-    return (
-        <>
-            <section className="relative overflow-hidden bg-[var(--brand-navy)] text-white">
-                <div className="motion-orb pointer-events-none absolute -end-24 -top-32 size-96 rounded-full bg-[var(--brand-turquoise)]/20 blur-3xl" />
-                <div className="mx-auto grid min-h-[calc(100svh-76px)] max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[.95fr_1.05fr] lg:py-28">
-                    <Reveal className="relative z-10">
-                        <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-extrabold text-[var(--brand-turquoise)]"><HeartHandshake size={16} />{copy(lang, "بُناة الجسر ورفقاء السير", "Building bridges to opportunity")}</p>
-                        <h1 className="max-w-3xl text-5xl font-extrabold leading-[1.04] tracking-tight sm:text-7xl">{copy(lang, "الفرصة تبدأ بخطوة مفهومة.", "Every opportunity starts with a clearer step.")}</h1>
-                        <p className="mt-6 max-w-xl text-lg leading-9 text-white/65">{copy(lang, "فُرصك مجتمع شبابي تطوعي يقدّم معرفة وإرشادًا عمليًا للشباب، ويدعم الآباء والمؤسسات في رحلتهم.", "Forasak is a volunteer youth community offering practical knowledge and guidance to young people, parents and institutions.")}</p>
-                        <div className="mt-8 flex flex-wrap gap-3">
-                            <Button className="bg-[var(--brand-yellow)] hover:bg-[#ffc264]" onClick={() => document.getElementById("featured")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" })}>{copy(lang, "استكشف الفرص", "Explore opportunities")} <ArrowLeft size={18} /></Button>
-                            <Link to={`/about?lang=${lang}`} className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-5 font-bold text-white transition hover:-translate-y-0.5 hover:bg-white/15">{copy(lang, "اعرف أكثر", "Learn more")} <ArrowUpRight size={18} /></Link>
-                        </div>
-                    </Reveal>
-                    <Reveal delay={120} className="relative">
-                        <div className="relative mx-auto aspect-[.9] max-w-[560px] overflow-hidden rounded-[38px] border border-white/15 bg-black p-3 shadow-[0_32px_80px_rgba(0,0,0,.32)]">
-                            <img src="/media/bridge.webp" alt="" className="motion-marquee size-full rounded-[30px] object-cover opacity-85" />
-                            <div className="absolute inset-x-8 bottom-8 rounded-2xl border border-white/20 bg-[var(--brand-navy)]/85 p-5 backdrop-blur"><p className="font-mono text-sm text-[var(--brand-turquoise)]">01 / 04</p><p className="mt-2 text-xl font-extrabold">{copy(lang, "طريقك إلى الفرصة", "Your path to opportunity")}</p><p className="mt-1 text-sm text-white/60">{copy(lang, "مرّر لتكتشف الخطوات", "Scroll to discover the steps")}</p></div>
-                        </div>
-                    </Reveal>
-                </div>
-                <div className="mx-auto flex max-w-7xl flex-wrap gap-2 px-5 pb-10 sm:px-8">{categories.map((category) => <span key={category.id} className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-bold text-white/60">{pick([category.ar, category.en], lang)}</span>)}</div>
-            </section>
-            <section id="featured" className="bg-[#f0ece8] px-5 py-20 sm:px-8 sm:py-28">
-                <div className="mx-auto max-w-7xl">
-                    <Reveal><SectionHeading eyebrow={copy(lang, "المسألة ليست نقصًا في المحاولة", "The problem is not a lack of effort")} title={copy(lang, "الطريق يصبح أسهل عندما تصبح الخطوة واضحة.", "The path gets easier when the next step is clear.")} description={copy(lang, "نحوّل الأسئلة الكبيرة إلى موارد صغيرة ومحادثات وخطوات يمكن البدء بها.", "We turn big questions into practical resources, conversations and steps you can start.")} /></Reveal>
-                    <div className="mt-12 grid gap-3 md:grid-cols-2 lg:grid-cols-4">{frictionPoints.map(([number, ar, en, tone, accent], index) => <Reveal key={number} delay={index * 70}><div className={`min-h-56 rounded-[28px] p-6 ${tone}`}><p className={`font-mono text-sm font-bold ${accent}`}>{number}</p><h3 className="mt-20 text-xl font-extrabold text-[var(--brand-navy)]">{copy(lang, ar, en)}</h3></div></Reveal>)}</div>
-                </div>
-            </section>
-            <ScrollJourney lang={lang} />
-            <StoryFeatures lang={lang} />
-            <section id="subscribe" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28"><Reveal><div className="relative overflow-hidden rounded-[32px] bg-[var(--brand-turquoise)] p-8 text-[var(--brand-navy)] sm:p-14"><div className="pointer-events-none absolute -end-12 -top-20 size-64 rounded-full border-[32px] border-white/15" /><p className="relative text-sm font-extrabold uppercase tracking-[.18em] text-[var(--brand-deep)]">{copy(lang, "كن قريبًا من الفرص", "Stay close to opportunity")}</p><h2 className="relative mt-3 max-w-2xl text-3xl font-extrabold leading-tight sm:text-5xl">{copy(lang, "رسالة واحدة. خطوة جديدة.", "One message. One new step.")}</h2><p className="relative mt-4 max-w-xl leading-8 text-[var(--brand-navy)]/75">{copy(lang, "اشترك لتصلك الموارد والجلسات الجديدة بهدوء وبدون ضوضاء.", "Subscribe to receive new resources and sessions, without the noise.")}</p><Button className="relative mt-7 bg-[var(--brand-navy)] text-white hover:bg-[#273650]" onClick={onSubscribe}>{copy(lang, "اشترك الآن", "Subscribe now")} <ArrowLeft size={18} /></Button></div></Reveal></section>
-        </>
     );
 }
 
@@ -343,7 +108,7 @@ function About({ lang }: { lang: Lang }) {
             <section className="mx-auto grid max-w-7xl gap-12 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-2 lg:items-center">
                 <Reveal>
                     <img
-                        src="/media/community.webp"
+                        src={root+"/media/community.webp"}
                         alt=""
                         className="aspect-[4/3] w-full rounded-[32px] object-cover shadow-xl"
                     />
@@ -386,13 +151,24 @@ function About({ lang }: { lang: Lang }) {
                     </div>
                 </Reveal>
             </section>
+            <section className="audiences">
+                <h2>{copy(lang,"لمن نبني الجسر؟","Who crosses the bridge?")}</h2>
+                <p>{copy(lang,"نريد أن يصل الشباب العربي إلى المعرفة التي يحتاجها لاختيار فرص التعليم والعمل، بلغتهم. نحول الأسئلة المتكررة عن الاستعداد والتقديم إلى جلسات وأدلة يمكن الرجوع إليها.","We want Arab youth to find the knowledge they need to choose education and work opportunities in their own language. We turn common questions about applications into sessions and reusable guides.")}</p>
+                <ul>{[
+                    ["الشباب","Young people","حدّد هدفك وجرّب مهارة قبل أن تختار الفرصة.","Choose a goal and practise a skill before applying."],
+                    ["الأهل","Families","ساعد ابنك أو ابنتك على مقارنة الخيارات وطرح الأسئلة.","Help a young person compare options and ask questions."],
+                    ["المؤسسات التعليمية","Educational institutions","شارك موارد عملية مع طلابك وتواصل معنا للتعاون.","Share resources with your students and contact us to collaborate."],
+                    ["مقدّمو الفرص والداعمون","Opportunity providers and supporters","شارك خبرتك أو اقترح فرصة تنمّي مهارات الشباب.","Contribute your expertise or suggest an opportunity for young people."]
+                ].map(([ar,en,a,e],i)=><li key={en}><b>0{i+1}</b><div><h3>{copy(lang,ar,en)}</h3><p>{copy(lang,a,e)}</p></div></li>)}</ul>
+                <Link to={`/contact?lang=${lang}`}>{copy(lang,"تواصل مع الفريق","Contact our team")} ↗</Link>
+            </section>
         </>
     );
 }
 
 function Team({ lang }: { lang: Lang }) {
-    const [members, setMembers] = useState<TeamMember[]>([]);
-    useEffect(() => { void apiServices.listTeam().then(setMembers); }, []);
+    const request = useResource(apiServices.listTeam);
+    const members = request.value ?? [];
     return (
         <>
             <PageIntro
@@ -409,6 +185,7 @@ function Team({ lang }: { lang: Lang }) {
                 )}
             />
             <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
+            <RemoteState lang={lang} request={request} empty={!members.length} />
                 <div className="grid gap-5 md:grid-cols-3">
                     {members.map((member, index) => (
                         <Reveal key={member.id} delay={index * 80}>
@@ -416,11 +193,11 @@ function Team({ lang }: { lang: Lang }) {
                                 to={`/team/${member.id}?lang=${lang}`}
                                 className="group block rounded-[28px] bg-white p-5 shadow-[0_10px_35px_rgba(27,38,59,.06)] transition hover:-translate-y-1 hover:shadow-xl"
                             >
-                                <div
+                                {member.image ? <img src={mediaSrc(member.image, "bridge.webp")} alt={pick(member.title, lang)} className="aspect-square w-full rounded-3xl object-cover" /> : <div
                                     className={`grid aspect-square place-items-center rounded-3xl text-7xl font-extrabold ${member.tone === "teal" ? "bg-[var(--surface-mint)] text-[var(--brand-deep)]" : member.tone === "yellow" ? "bg-[#fff5df] text-[#9a650b]" : "bg-[#ffeded] text-[#ad4044]"}`}
                                 >
                                     {member.initial}
-                                </div>
+                                </div>}
                                 <p className="mt-5 text-sm font-bold text-[var(--brand-deep)]">
                                     {pick(member.role, lang)}
                                 </p>
@@ -448,8 +225,10 @@ function ContentHub({ lang }: { lang: Lang }) {
     const selected = searchParams.get("filter") ?? "all";
     const query = searchParams.get("q") ?? "";
     const [value, setValue] = useState(query);
-    const [items, setItems] = useState<ContentItem[]>([]);
-    useEffect(() => { void apiServices.listContent(selected, query).then(setItems); }, [selected, query]);
+    useEffect(()=>setValue(query),[query]);
+    const read = useCallback(async ()=>catalogue(await apiServices.listContent(selected,query)),[selected,query]);
+    const request = useResource(read);
+    const items=request.value ?? [];
     return (
         <>
             <PageIntro
@@ -469,8 +248,9 @@ function ContentHub({ lang }: { lang: Lang }) {
                 <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex flex-wrap gap-2">
                         <button
+                            aria-pressed={selected==="all"}
                             onClick={() =>
-                                setSearchParams({ lang, filter: "all" })
+                                setSearchParams({ lang, filter: "all", q: query })
                             }
                             className={`rounded-full px-4 py-2 text-sm font-bold transition ${selected === "all" ? "bg-[var(--brand-navy)] text-white" : "bg-white text-[var(--ink-muted)] hover:bg-[var(--surface-mint)]"}`}
                         >
@@ -480,10 +260,11 @@ function ContentHub({ lang }: { lang: Lang }) {
                         {categories.map((category) => (
                             <button
                                 key={category.id}
+                                aria-pressed={selected===category.id}
                                 onClick={() =>
                                     setSearchParams({
                                         lang,
-                                        filter: category.id,
+                                        filter: category.id, q:query,
                                     })
                                 }
                                 className={`rounded-full px-4 py-2 text-sm font-bold transition ${selected === category.id ? "bg-[var(--brand-turquoise)] text-[var(--brand-navy)]" : "bg-white text-[var(--ink-muted)] hover:bg-[var(--surface-mint)]"}`}
@@ -512,11 +293,11 @@ function ContentHub({ lang }: { lang: Lang }) {
                                 "ابحث في المحتوى",
                                 "Search the hub",
                             )}
-                            aria-label="Search"
+                            aria-label={copy(lang,"بحث","Search")}
                         />
                         <button
                             className="grid size-10 place-items-center rounded-xl bg-[var(--brand-navy)] text-white"
-                            aria-label="Search"
+                            aria-label={copy(lang,"بحث","Search")}
                         >
                             <Search size={17} />
                         </button>
@@ -528,13 +309,14 @@ function ContentHub({ lang }: { lang: Lang }) {
                             <MediaCard
                                 title={pick(item.title, lang)}
                                 summary={pick(item.summary, lang)}
-                                image={item.image}
+                                image={item.image ?? (item.type==="courses"?"bridge.webp":"session.webp")}
                                 href={`/content/${item.id}?lang=${lang}`}
                             />
                         </Reveal>
                     ))}
                 </div>
-                {!items.length && (
+                <RemoteState lang={lang} request={request} />
+                {request.value && !items.length && (
                     <EmptyState
                         title={copy(
                             lang,
@@ -554,43 +336,37 @@ function ContentHub({ lang }: { lang: Lang }) {
 }
 
 function Detail({ lang, item }: { lang: Lang; item: ContentItem }) {
+    const [courseLessons, setCourseLessons] = useState<ContentItem[]>([]);
+    const course=item.type==="courses";
+    useEffect(() => {
+        let current=true;
+        if(course) void apiServices.listContent("courses").then(data=>{
+            if(current) setCourseLessons(lessons(data,item));
+        }).catch(()=>{if(current)setCourseLessons([item])});
+        return ()=>{current=false};
+    }, [course,item]);
+    const instructor=item.instructor || courseLessons[0]?.instructor;
+    const heading=course && courseLessons.length ? catalogue(courseLessons)[0].title : item.title;
     return (
         <>
-            <section className="bg-white">
-                <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-16">
-                    <BackLink to={`/content?lang=${lang}`}>
-                        {copy(lang, "العودة للمحتوى", "Back to hub")}
-                    </BackLink>
-                    <div className="grid gap-10 lg:grid-cols-[1fr_.75fr] lg:items-center">
-                        <Reveal>
-                            <p className="mb-4 text-sm font-extrabold uppercase tracking-[.18em] text-[var(--brand-deep)]">
-                                {item.type}
-                            </p>
-                            <h1 className="text-4xl font-extrabold leading-tight sm:text-6xl">
-                                {pick(item.title, lang)}
-                            </h1>
-                            <p className="mt-5 max-w-2xl text-lg leading-9 text-[var(--ink-muted)]">
-                                {pick(item.summary, lang)}
-                            </p>
-                            <div className="mt-7 flex flex-wrap gap-3">
-                                <Button>
-                                    {copy(lang, "ابدأ الآن", "Start now")}{" "}
-                                    <ArrowLeft size={18} />
-                                </Button>
-                                <span className="inline-flex items-center rounded-2xl bg-[var(--surface-mint)] px-4 text-sm font-bold text-[var(--brand-deep)]">
-                                    {item.duration}
-                                </span>
-                            </div>
-                        </Reveal>
-                        <Reveal delay={100}>
-                            <img
-                                src={`/media/${item.image ?? "guide.webp"}`}
-                                alt=""
-                                className="aspect-[4/3] w-full rounded-[32px] object-cover shadow-xl"
-                            />
-                        </Reveal>
-                    </div>
+            <SeoMeta title={pick(heading, lang)} description={pick(item.summary, lang)} image={item.image} />
+            <section className="classroom">
+                <BackLink to={`/content?lang=${lang}`}>{copy(lang,"العودة للمحتوى","Back to hub")}</BackLink>
+                <h1>{pick(heading,lang)}</h1>
+                <p>{instructor ? copy(lang,"المحاضر — ","Instructor · ")+instructor : copy(lang,"تقديم فرصك","Presented by Forasak")} · {course ? courseLessons.length+" "+copy(lang,"دروس","lessons") : item.duration}</p>
+                {course && <p>{pick(courseLessons[0]?.summary ?? item.summary,lang)}</p>}
+                <div className="screen">
+                    {item.url && isYoutubeVideo(item.url) ? <LessonVideo key={item.id} poster={mediaSrc(item.image,item.type==="courses"?"bridge.webp":"session.webp")} url={item.url} title={pick(item.title, lang)} lang={lang} /> : <img src={mediaSrc(item.image,"guide.webp")} alt={pick(item.title,lang)} />}
                 </div>
+                {item.url && isYoutubeVideo(item.url) && <a className="underline" href={item.url} target="_blank" rel="noreferrer">{copy(lang,"شاهد على يوتيوب","Watch on YouTube")}</a>}
+                {course && <><h2>{copy(lang,"محتوى الكورس","Course lessons")}</h2>
+                    <ol>{courseLessons.map((lesson,index)=><li key={lesson.id}>
+                        <Link aria-current={lesson.id===item.id?"step":undefined} to={`/content/${lesson.id}?lang=${lang}`}>
+                            <b dir="ltr">{String(index).padStart(2,"0")}</b>
+                            <span><strong>{pick(lesson.title,lang)}</strong><small>{pick(lesson.summary,lang)}</small></span>
+                            <span dir="ltr">{lesson.duration || "—"}</span><Play size={16}/>
+                        </Link>
+                    </li>)}</ol></>}
             </section>
             <section className="mx-auto grid max-w-7xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1.15fr_.85fr]">
                 <Reveal>
@@ -598,9 +374,9 @@ function Detail({ lang, item }: { lang: Lang; item: ContentItem }) {
                         {copy(lang, "عن هذه الفرصة", "About this opportunity")}
                     </h2>
                     <p className="mt-5 text-lg leading-9 text-[var(--ink-muted)]">
-                        {pick(item.body, lang)}
+                        {pick(item.body, lang) || pick(item.summary,lang)}
                     </p>
-                    {item.url && (
+                    {item.url && !isYoutubeVideo(item.url) && (
                         <a
                             href={item.url}
                             target="_blank"
@@ -612,7 +388,7 @@ function Detail({ lang, item }: { lang: Lang; item: ContentItem }) {
                         </a>
                     )}
                 </Reveal>
-                <Reveal delay={100}>
+                {item.outcomes.length>0 && <Reveal delay={100}>
                     <div className="rounded-[28px] bg-[var(--surface-mint)] p-6">
                         <h2 className="text-xl font-extrabold">
                             {copy(
@@ -637,15 +413,15 @@ function Detail({ lang, item }: { lang: Lang; item: ContentItem }) {
                             ))}
                         </ul>
                     </div>
-                </Reveal>
+                </Reveal>}
             </section>
         </>
     );
 }
 
 function News({ lang }: { lang: Lang }) {
-    const [items, setItems] = useState<NewsItem[]>([]);
-    useEffect(() => { void apiServices.listNews().then(setItems); }, []);
+    const request = useResource(apiServices.listNews);
+    const items = request.value ?? [];
     return (
         <>
             <PageIntro
@@ -661,13 +437,14 @@ function News({ lang }: { lang: Lang }) {
                     "Community announcements, library updates, and moments worth sharing.",
                 )}
             />
+            <RemoteState lang={lang} request={request} empty={!items.length} />
             <ListingGrid lang={lang} items={items} kind="news" />
         </>
     );
 }
 function Stories({ lang }: { lang: Lang }) {
-    const [items, setItems] = useState<StoryItem[]>([]);
-    useEffect(() => { void apiServices.listStories().then(setItems); }, []);
+    const request = useResource(apiServices.listStories);
+    const items = request.value ?? [];
     return (
         <>
             <PageIntro
@@ -683,6 +460,7 @@ function Stories({ lang }: { lang: Lang }) {
                     "Illustrative stories about learning, trying, and turning ideas into steps.",
                 )}
             />
+            <RemoteState lang={lang} request={request} empty={!items.length} />
             <ListingGrid lang={lang} items={items} kind="stories" />
         </>
     );
@@ -742,17 +520,28 @@ function ShareActions({ lang, label }: { lang: Lang; label: string }) {
     );
 }
 
+function SeoMeta(detail: { title: string; description: string; image?: string }) {
+    return <Discovery detail={detail}/>;
+}
+
 function ArticleDetail({
     lang,
     item,
     kind,
 }: {
     lang: Lang;
-    item: NewsItem | StoryItem;
+    item: NewsItem | StoryItem | (TeamMember & { type: string; date: string });
     kind: "team" | "news" | "stories";
 }) {
+    const teamItem = "initial" in item ? item : undefined;
+    const socialImage = kind === "team"
+        ? `/og/team/${item.id}.png`
+        : kind === "stories"
+            ? `/og/story/${item.id}.png`
+            : item.image;
     return (
         <>
+            <SeoMeta title={pick(item.title, lang)} description={pick(item.summary, lang)} image={socialImage} />
             <section className="bg-white">
                 <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-16">
                     <BackLink to={`/${kind}?lang=${lang}`}>
@@ -769,8 +558,8 @@ function ArticleDetail({
                     </p>
                     <ShareActions lang={lang} label={pick(item.title, lang)} />
                     <img
-                        src={`/media/${item.image ?? "bridge.webp"}`}
-                        alt=""
+                        src={mediaSrc(item.image, "bridge.webp")}
+                        alt={pick(item.title, lang)}
                         className="mt-10 aspect-[2/1] w-full rounded-[32px] object-cover"
                     />
                 </div>
@@ -779,18 +568,11 @@ function ArticleDetail({
                 <p className="text-xl leading-[2] text-[var(--ink-muted)]">
                     {pick(item.body, lang)}
                 </p>
-                <div className="mt-10 rounded-3xl bg-[var(--surface-mint)] p-6">
-                    <p className="font-bold text-[var(--brand-deep)]">
-                        {copy(lang, "ملاحظة", "Note")}
-                    </p>
-                    <p className="mt-2 text-sm leading-7 text-[var(--ink-muted)]">
-                        {copy(
-                            lang,
-                            "هذه بيانات تطويرية موضحة حتى يعتمد الفريق الأسماء والسير النهائية للنشر.",
-                            "This development record is labelled until the team approves the final public name and biography.",
-                        )}
-                    </p>
-                </div>
+                {kind === "team" && teamItem?.quote && (
+                    <blockquote className="mt-8 rounded-3xl border-s-4 border-[var(--brand-turquoise)] bg-[var(--surface-mint)] p-6 text-lg font-bold leading-8 text-[var(--brand-deep)]">“{pick(teamItem.quote, lang)}”</blockquote>
+                )}
+                {kind === "team" && teamItem?.professionalLinks?.length ? <div className="mt-8 flex flex-wrap gap-3">{teamItem.professionalLinks.map((url) => <a key={url} href={url} target="_blank" rel="noreferrer" className="font-bold text-[var(--brand-deep)] hover:underline">{copy(lang, "الرابط المهني", "Professional link")} <ExternalLink size={14} className="inline" /></a>)}</div> : null}
+                {kind !== "team" && "url" in item && item.url && <a href={item.url} target="_blank" rel="noreferrer" className="mt-8 inline-flex items-center gap-2 font-bold text-[var(--brand-deep)] hover:underline">{copy(lang, "رابط خارجي", "External link")} <ExternalLink size={16} /></a>}
             </section>
         </>
     );
@@ -799,13 +581,17 @@ function ArticleDetail({
 function Contact({ lang }: { lang: Lang }) {
     const [sent, setSent] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
     const submit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setBusy(true);
+        setError("");
         const form = new FormData(event.currentTarget);
         try {
             await apiServices.submitInquiry("contact", String(form.get("message") ?? ""), String(form.get("name") ?? ""), String(form.get("email") ?? ""), String(form.get("subject") ?? ""));
             setSent(true);
+        } catch (submissionError) {
+            setError(localizedApiError(submissionError, lang));
         } finally {
             setBusy(false);
         }
@@ -912,6 +698,7 @@ function Contact({ lang }: { lang: Lang }) {
                                         className="rounded-2xl border border-slate-200 bg-slate-50 p-4 outline-none focus:border-[var(--brand-turquoise)]"
                                     />
                                 </label>
+                                {error && <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
                                 <Button
                                     type="submit"
                                     disabled={busy}
@@ -936,9 +723,11 @@ function Contact({ lang }: { lang: Lang }) {
 }
 
 function Support({ lang }: { lang: Lang }) {
+    const { config } = useSiteConfig();
     const [open, setOpen] = useState<number | null>(null);
     const [sent, setSent] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
     const faqs =
         lang === "ar"
             ? [
@@ -1011,10 +800,21 @@ function Support({ lang }: { lang: Lang }) {
                 </Link>
                 <div className="mt-12 rounded-[28px] bg-white p-6 shadow-[0_10px_35px_rgba(27,38,59,.06)] sm:p-8">
                     <h2 className="text-2xl font-extrabold">{copy(lang, "طرق الدعم والتعاون", "Support and collaboration")}</h2>
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2" aria-label={copy(lang, "تفاصيل الدعم المالي", "Financial support details")}>
+                        {(["bankDetails", "walletDetails"] as const).map((key) => {
+                            const value = config.support[key][lang];
+                            return <div key={key} className="rounded-2xl bg-[var(--surface-mint)] p-4">
+                                <p className="text-sm font-extrabold text-[var(--brand-deep)]">{key === "bankDetails" ? copy(lang, "التحويل البنكي", "Bank transfer") : copy(lang, "المحفظة الإلكترونية", "Mobile wallet")}</p>
+                                <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-[var(--ink-muted)]">{value || copy(lang, "سيتم نشر التفاصيل المعتمدة هنا بعد اعتمادها.", "Approved details will appear here once they are provided.")}</p>
+                            </div>;
+                        })}
+                    </div>
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
                         {[copy(lang, "النصيحة والخبرة", "Advice and expertise"), copy(lang, "التطوع", "Volunteering"), copy(lang, "الرعاية", "Sponsorship"), copy(lang, "الشراكات", "Partnerships")].map((option) => <Link key={option} to={`/contact?lang=${lang}`} className="rounded-2xl bg-[var(--surface-mint)] p-4 font-bold text-[var(--brand-deep)] transition hover:-translate-y-0.5">{option}</Link>)}
                     </div>
-                    {sent ? <p className="mt-6 font-bold text-[var(--brand-deep)]">{copy(lang, "تم تسجيل طلبك بنجاح.", "Your request was recorded successfully.")}</p> : <form className="mt-6 grid gap-4" onSubmit={async (event) => { event.preventDefault(); setBusy(true); const form = new FormData(event.currentTarget); try { await apiServices.submitInquiry("support", String(form.get("message") ?? ""), String(form.get("name") ?? ""), String(form.get("email") ?? ""), String(form.get("category") ?? "")); setSent(true); } finally { setBusy(false); } }}>
+                    {sent ? <p className="mt-6 font-bold text-[var(--brand-deep)]">{copy(lang, "تم تسجيل طلبك بنجاح.", "Your request was recorded successfully.")}</p> : <form className="mt-6 grid gap-4" onSubmit={async (event) => { event.preventDefault(); setBusy(true); setError(""); const form = new FormData(event.currentTarget); try { await apiServices.submitInquiry("support", String(form.get("message") ?? ""), String(form.get("name") ?? ""), String(form.get("email") ?? ""), String(form.get("category") ?? "")); setSent(true); } catch (submissionError) { setError(localizedApiError(submissionError, lang)); } finally { setBusy(false); } }}>
+                        {error && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
+                        <div className="grid gap-4 sm:grid-cols-2"><label className="grid gap-2 text-sm font-bold">{copy(lang, "الاسم", "Name")}<input name="name" required className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4" /></label><label className="grid gap-2 text-sm font-bold">{copy(lang, "البريد الإلكتروني", "Email")}<input name="email" required type="email" className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4" /></label></div>
                         <label className="grid gap-2 text-sm font-bold">{copy(lang, "نوع الدعم", "Support category")}<select name="category" className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4"><option>{copy(lang, "النصيحة والخبرة", "Advice and expertise")}</option><option>{copy(lang, "التطوع", "Volunteering")}</option><option>{copy(lang, "الرعاية", "Sponsorship")}</option><option>{copy(lang, "الشراكات", "Partnerships")}</option></select></label>
                         <label className="grid gap-2 text-sm font-bold">{copy(lang, "رسالتك", "Message")}<textarea name="message" required rows={4} className="rounded-2xl border border-slate-200 bg-slate-50 p-4" /></label>
                         <Button disabled={busy} type="submit" className="justify-self-start">{busy ? "…" : copy(lang, "إرسال الطلب", "Send request")} <Send size={16} /></Button>
@@ -1026,6 +826,9 @@ function Support({ lang }: { lang: Lang }) {
 }
 
 function Privacy({ lang }: { lang: Lang }) {
+    const [unsubscribeEmail, setUnsubscribeEmail] = useState("");
+    const [unsubscribeMessage, setUnsubscribeMessage] = useState("");
+    const [unsubscribeBusy, setUnsubscribeBusy] = useState(false);
     return (
         <>
             <PageIntro
@@ -1047,10 +850,30 @@ function Privacy({ lang }: { lang: Lang }) {
                     <p>
                         {copy(
                             lang,
-                            "تُرسل نماذج التواصل والاشتراك والتعليقات إلى واجهات فرصك للتحقق والحفظ عند توفر قاعدة البيانات. لا نطلب حسابًا عامًا، ويمكن طلب إلغاء الاشتراك أو حذف البيانات.",
-                            "Contact, subscription and feedback forms are validated by the Forasak API and persisted when the database is configured. No public account is required, and unsubscribe or deletion requests are supported.",
+                            "يُحفظ الاسم مع التقييم إذا اخترت كتابته. تُرسل نماذج التواصل والاشتراك والتعليقات إلى واجهات فرصك للتحقق والحفظ عند توفر قاعدة البيانات. لا نطلب حسابًا عامًا، ويمكن طلب إلغاء الاشتراك أو حذف البيانات.",
+                            "A name is saved with feedback only if you provide it. Contact, subscription and feedback forms are validated by the Forasak API and persisted when the database is configured. No public account is required, and unsubscribe or deletion requests are supported.",
                         )}
                     </p>
+                    <form className="not-prose mt-8 rounded-3xl bg-white p-5" onSubmit={async (event) => {
+                        event.preventDefault();
+                        setUnsubscribeBusy(true);
+                        setUnsubscribeMessage("");
+                        try {
+                            await apiServices.unsubscribe(unsubscribeEmail);
+                            setUnsubscribeEmail("");
+                            setUnsubscribeMessage(copy(lang, "تم تسجيل طلب إلغاء الاشتراك.", "Your unsubscribe request was recorded."));
+                        } catch (error) {
+                            setUnsubscribeMessage(localizedApiError(error, lang));
+                        } finally {
+                            setUnsubscribeBusy(false);
+                        }
+                    }}>
+                        <label className="grid gap-2 text-sm font-bold">{copy(lang, "إلغاء الاشتراك", "Unsubscribe")}
+                            <input type="email" required value={unsubscribeEmail} onChange={(event) => setUnsubscribeEmail(event.target.value)} placeholder="you@example.com" className="h-11 rounded-2xl border border-slate-200 bg-slate-50 px-4" />
+                        </label>
+                        <Button type="submit" disabled={unsubscribeBusy} className="mt-4">{unsubscribeBusy ? "…" : copy(lang, "إلغاء الاشتراك", "Unsubscribe")}</Button>
+                        {unsubscribeMessage && <p role="status" className="mt-3 text-sm font-bold text-[var(--brand-deep)]">{unsubscribeMessage}</p>}
+                    </form>
                     <h2>
                         {copy(lang, "التصميم المسؤول", "Responsible design")}
                     </h2>
@@ -1114,7 +937,7 @@ function Guide({ lang }: { lang: Lang }) {
                     </p>
                     <div className="mt-7 flex flex-wrap gap-3">
                         <a
-                            href="/media/sample-guide-ar.pdf"
+                            href={root+"/media/sample-guide-"+lang+".pdf"}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-[var(--brand-turquoise)] px-5 font-bold text-[var(--brand-navy)]"
@@ -1123,7 +946,7 @@ function Guide({ lang }: { lang: Lang }) {
                             {copy(lang, "فتح الدليل", "Open guide")}
                         </a>
                         <a
-                            href="/media/sample-guide-ar.pdf"
+                            href={root+"/media/sample-guide-"+lang+".pdf"}
                             download
                             className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-[var(--brand-navy)]/15 px-5 font-bold"
                         >
@@ -1138,18 +961,21 @@ function Guide({ lang }: { lang: Lang }) {
 }
 
 function RemoteContentDetail({ lang, id }: { lang: Lang; id: string }) {
-    const [item, setItem] = useState<ContentItem>();
-    useEffect(() => { void apiServices.getContent(id).then(setItem); }, [id]);
-    return item ? <Detail lang={lang} item={item} /> : <EmptyState title={copy(lang, "جار التحميل", "Loading") } description={copy(lang, "يتم تحميل المحتوى المنشور.", "Loading published content.")} />;
+    const request = useResource(apiServices.getContent,id);
+    if(request.loading || request.failed) return <RemoteState lang={lang} request={request} />;
+    const item=request.value;
+    return item ? <Detail lang={lang} item={item} /> : <EmptyState title={copy(lang,"المحتوى غير متاح","Content unavailable")} description={copy(lang,"تحقق من الرابط أو ارجع إلى مكتبة المحتوى.","Check the link or return to the content hub.")} />;
 }
 function RemoteTeamDetail({ lang, id }: { lang: Lang; id: string }) {
-    const [item, setItem] = useState<TeamMember>();
-    useEffect(() => { void apiServices.getTeam(id).then(setItem); }, [id]);
+    const request = useResource(apiServices.getTeam,id);
+    if(request.loading || request.failed) return <RemoteState lang={lang} request={request} />;
+    const item=request.value;
     return item ? <ArticleDetail lang={lang} item={{ ...item, type: "team", date: "" }} kind="team" /> : <EmptyState title={copy(lang, "الملف غير موجود", "Profile not found")} description={copy(lang, "هذا الملف غير متاح.", "This profile is not available.")} />;
 }
 function RemoteNewsDetail({ lang, id, kind }: { lang: Lang; id: string; kind: "news" | "stories" }) {
-    const [item, setItem] = useState<NewsItem | StoryItem>();
-    useEffect(() => { void (kind === "news" ? apiServices.getNews(id) : apiServices.getStory(id)).then(setItem as any); }, [id, kind]);
+    const request = useResource<NewsItem | StoryItem | undefined>(kind === "news" ? apiServices.getNews : apiServices.getStory,id);
+    if(request.loading || request.failed) return <RemoteState lang={lang} request={request} />;
+    const item=request.value;
     return item ? <ArticleDetail lang={lang} item={item} kind={kind} /> : <EmptyState title={copy(lang, "العنصر غير موجود", "Item not found")} description={copy(lang, "هذا العنصر غير متاح.", "This item is not available.")} />;
 }
 
@@ -1160,11 +986,12 @@ export function PublicRoutes({
     lang: Lang;
     onSubscribe: () => void;
 }) {
-    const location = window.location.pathname;
+    const location = routePath();
     const segments = location.split("/").filter(Boolean);
-    const id = segments[1];
+    const id = segments[1] ?? "";
     if (location === "/" || location === "")
         return <Home lang={lang} onSubscribe={onSubscribe} />;
+    if (location === "/experience") return <Experience lang={lang}/>;
     if (location === "/about") return <About lang={lang} />;
     if (location === "/team") return <Team lang={lang} />;
     if (location.startsWith("/team/")) {
@@ -1186,6 +1013,12 @@ export function PublicRoutes({
     }
     if (location === "/contact") return <Contact lang={lang} />;
     if (location === "/support") return <Support lang={lang} />;
+    if (location === "/copyright") return <>
+        <PageIntro eyebrow="Forasak" title={copy(lang,"حقوق النشر","Copyright")} description="بناة الجسر ورفقاء السير"/>
+        <section className="mx-auto max-w-4xl space-y-5 px-6 py-12 text-lg leading-9">
+            <p>{copy(lang,"تعود حقوق اسم فرصك وشعارها وموادها الأصلية إلى أصحاب الحقوق فيها. وتظل حقوق المحاضرات والصور والمحتوى المرتبط بمنصات خارجية لأصحابها.","The Forasak name, logo and original materials belong to their respective rights holders. Speakers and third parties retain their rights to their recordings, images and linked resources.")}</p>
+            <p>{copy(lang,"يمكنك مشاركة روابط الصفحات مع ذكر المصدر. لطلب إعادة النشر أو تعديل مادة أو الإبلاغ عن انتهاك، أرسل رابط الصفحة وتفاصيل طلبك إلى","Share page links with attribution. For reuse, adaptation or a rights concern, send the page URL and details to")} <a className="underline" href="mailto:forasak.eg@gmail.com">forasak.eg@gmail.com</a>.</p>
+        </section></>;
     if (location === "/privacy") return <Privacy lang={lang} />;
     return (
         <section className="mx-auto max-w-3xl px-5 py-24 sm:px-8">
@@ -1202,115 +1035,25 @@ export function PublicRoutes({
 }
 
 export function AdminDashboard({ lang }: { lang: Lang }) {
-    return <AdminDashboardView lang={lang} />;
-    /* Legacy layout retained below during the migration and removed after the admin screen is fully cut over. */
-    const [stats, setStats] = useState({
-        content: 0,
-        team: 0,
-        subscribers: 0,
-        feedback: 0,
-    });
-    useEffect(() => {
-        void apiServices.adminSummary().then(setStats);
-    }, []);
-    return (
-        <>
-            <div className="mb-8">
-                <p className="text-sm font-bold text-[var(--brand-deep)]">
-                    {copy(lang, "بيانات متاحة في بيئة التطوير", "Available data in development")}
-                </p>
-                <h1 className="mt-2 text-3xl font-extrabold">
-                    {copy(lang, "لوحة الإدارة", "Administration dashboard")}
-                </h1>
-            </div>
-            <MotionReveal>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <StatCard
-                    label={copy(lang, "المحتوى", "Content records")}
-                    value={stats.content}
-                    tone="teal"
-                />
-                <StatCard
-                    label={copy(lang, "أعضاء الفريق", "Team records")}
-                    value={stats.team}
-                    tone="yellow"
-                />
-                <StatCard
-                    label={copy(lang, "المشتركون", "Subscribers")}
-                    value={stats.subscribers}
-                    tone="navy"
-                />
-                <StatCard
-                    label={copy(lang, "ردود الفعل", "Feedback responses")}
-                    value={stats.feedback}
-                    tone="coral"
-                />
-            </div>
-            </MotionReveal>
-            <AnalyticsPanels lang={lang} />
-            <div className="mt-8 grid gap-5 lg:grid-cols-[1.3fr_.7fr]">
-                <div className="rounded-3xl bg-white p-6">
-                    <div className="mb-6 flex items-center justify-between">
-                        <h2 className="text-xl font-extrabold">
-                            Recent content
-                        </h2>
-                        <Link
-                            to={`/admin/content?lang=${lang}`}
-                            className="text-sm font-bold text-[var(--brand-deep)]"
-                        >
-                            View all
-                        </Link>
-                    </div>
-                    <div className="grid gap-3">
-                        {content.slice(0, 4).map((item) => (
-                            <div
-                                key={item.id}
-                                className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3"
-                            >
-                                <img
-                                    src={`/media/${item.image ?? "guide.webp"}`}
-                                    className="size-12 rounded-xl object-cover"
-                                    alt=""
-                                />
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate font-bold">
-                                        {pick(item.title, lang)}
-                                    </p>
-                                    <p className="text-xs text-slate-500">
-                                        {item.type}
-                                    </p>
-                                </div>
-                                <span className="rounded-full bg-[#e4faf5] px-2 py-1 text-xs font-bold text-[var(--brand-deep)]">
-                                    Published
-                                </span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-                <div className="rounded-3xl bg-[var(--brand-navy)] p-6 text-white">
-                    <ShieldCheck className="text-[var(--brand-turquoise)]" />
-                    <h2 className="mt-8 text-xl font-extrabold">
-                        Runtime platform boundary
-                    </h2>
-                    <p className="mt-3 leading-7 text-white/70">
-                        Site appearance is now centrally configured through a
-                        validated API. Content and engagement resource APIs
-                        remain explicitly marked as development data until
-                        PostgreSQL and identity are provisioned.
-                    </p>
-                </div>
-            </div>
-        </>
-    );
+    return <LazyAdminDashboardView lang={lang} />;
 }
 
 export function AdminSettings({ lang }: { lang: Lang }) {
-    const { config, apiAvailable, lastSyncedAt, saveDraft, publish } =
+    const { config, apiAvailable, lastSyncedAt, saveDraft, publish, refresh } =
         useSiteConfig();
     const [draft, setDraft] = useState<SiteConfiguration>(config);
     const [message, setMessage] = useState("");
     const [busy, setBusy] = useState(false);
-    useEffect(() => setDraft(config), [config.revision]);
+    const [history, setHistory] = useState<any[]>([]);
+    const [ready,setReady]=useState(false);
+    useEffect(()=>{
+        let current=true;
+        void Promise.all([apiServices.adminConfigHistory(),apiServices.adminConfigDraft()]).then(([versions,saved])=>{
+          if(current){setHistory(versions);setDraft(saved);setReady(true)}
+        }).catch(e=>{if(current)setMessage(localizedApiError(e,lang))});
+        return ()=>{current=false};
+    },[]);
+    if(!ready)return <p role="status">{message||copy(lang,"جار تحميل المسودة…","Loading draft…")}</p>;
     const update = <K extends keyof SiteConfiguration>(
         key: K,
         value: SiteConfiguration[K],
@@ -1340,12 +1083,15 @@ export function AdminSettings({ lang }: { lang: Lang }) {
         setBusy(true);
         try {
             const saved = await saveDraft(draft);
-            if (mode === "publish") await publish(saved);
-            setDraft(mode === "publish" ? saved : saved);
+            setDraft(saved);
+            if (mode === "publish"){
+                setDraft(await publish(saved));
+                void apiServices.adminConfigHistory().then(setHistory).catch(()=>setMessage(copy(lang,"تم النشر وتعذّر تحديث السجل.","Published. History unavailable.")));
+            }
             setMessage(
                 mode === "publish"
-                    ? "Published centrally. Public sessions will refresh within 30 seconds or on focus."
-                    : "Draft saved. It is not published to public visitors.",
+                    ? copy(lang,"تم النشر. تتحدث الصفحات المفتوحة خلال 30 ثانية.","Published centrally. Public sessions will refresh within 30 seconds or on focus.")
+                    : copy(lang,"تم حفظ المسودة دون نشرها.","Draft saved. It is not published to public visitors."),
             );
         } catch (error) {
             setMessage(
@@ -1356,6 +1102,18 @@ export function AdminSettings({ lang }: { lang: Lang }) {
         } finally {
             setBusy(false);
         }
+    };
+    const rollback = async (revision: number) => {
+        if (!window.confirm(lang === "ar" ? `استعادة النسخة ${revision}؟` : `Restore revision ${revision}?`)) return;
+        setBusy(true);
+        try {
+            const restored = await apiServices.adminConfigRollback(revision, draft);
+            setDraft(restored);
+            await refresh();
+            const nextHistory = await apiServices.adminConfigHistory();
+            setHistory(nextHistory);
+            setMessage(lang === "ar" ? "تمت استعادة النسخة ونشرها بنجاح." : "The revision was restored and published successfully.");
+        } catch (error) { setMessage(error instanceof Error ? error.message : "Could not restore this revision."); } finally { setBusy(false); }
     };
     return (
         <div>
@@ -1369,31 +1127,33 @@ export function AdminSettings({ lang }: { lang: Lang }) {
                     <span
                         className={`rounded-full px-3 py-2 text-xs font-bold ${apiAvailable ? "bg-[#e4faf5] text-[var(--brand-deep)]" : "bg-[#fff5df] text-[#9a650b]"}`}
                     >
-                        {apiAvailable
-                            ? "Central API connected"
-                            : "Safe defaults · API unavailable"}
+                        {apiAvailable===null ? copy(lang,"جارٍ التحقق…","Checking…") : apiAvailable
+                            ? copy(lang,"متصل بالخادم","Central API connected")
+                            : copy(lang,"الخدمة غير متاحة","Safe defaults · API unavailable")}
                     </span>
                 }
             />
             <div className="mb-6 rounded-3xl border border-[var(--border-color)] bg-white p-5 text-sm leading-7 text-slate-600">
                 <p className="font-bold text-[var(--brand-navy)]">
-                    Runtime configuration
+                    {copy(lang,"إعدادات الموقع","Runtime configuration")}
                 </p>
                 <p>
-                    Changes are validated, saved as a server-side draft, and
-                    only become public after explicit publication. No browser
-                    storage is used as the authority.
+                    {copy(lang,"احفظ التغييرات كمسودة أولًا. تظهر للزوّار عند النشر فقط.","Save changes as a draft first. Visitors see them when published.")}
                 </p>
                 {lastSyncedAt && (
                     <p className="mt-2 font-mono text-xs text-slate-400">
-                        Last public sync: {lastSyncedAt}
+                        {copy(lang,"آخر مزامنة","Last public sync")} · {new Date(lastSyncedAt).toLocaleString(lang==="ar"?"ar-EG":"en-GB")}
                     </p>
                 )}
             </div>
+            <section className="mb-6 rounded-3xl bg-white p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-extrabold">{lang === "ar" ? "المسودات والنسخ المحفوظة" : "Saved drafts and versions"}</h2><p className="mt-2 text-sm text-slate-500">{lang === "ar" ? "هنا تجد كل نسخة منشورة محفوظة ويمكن استعادتها فعليًا." : "Every published configuration revision is stored here and can be restored."}</p></div><span className="rounded-full bg-[var(--surface-mint)] px-3 py-2 text-xs font-bold">{history.length} {lang === "ar" ? "نسخة" : "revisions"}</span></div>
+                <div className="mt-5 grid max-h-80 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3">{history.map((version) => { const isCurrentPublished = version.revision===config.revision; return <div key={version.revision} className="grid gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3"><div><strong>{lang === "ar" ? `النسخة ${version.revision}` : `Revision ${version.revision}`}</strong><p className="mt-1 text-xs text-slate-500">{version.publishedAt ? new Date(version.publishedAt).toLocaleString(lang === "ar" ? "ar-EG" : "en-US") : ""}</p></div><div className="flex flex-wrap gap-2"><Button type="button" disabled={busy || isCurrentPublished || version.revision === draft.revision} onClick={() => void rollback(version.revision)} variant="outline" className="min-h-9 flex-1 px-3 text-xs">{isCurrentPublished ? (lang === "ar" ? "منشورة حاليًا" : "Current") : lang === "ar" ? "استعادة" : "Restore"}</Button><Button type="button" disabled={busy || isCurrentPublished || version.revision === draft.revision} onClick={async () => { if (!window.confirm(lang === "ar" ? `حذف النسخة ${version.revision}؟` : `Delete revision ${version.revision}?`)) return; setBusy(true); try { await apiServices.adminConfigDeleteRevision(version.revision); setHistory((current) => current.filter((item) => item.revision !== version.revision)); setMessage(lang === "ar" ? "تم حذف النسخة المحفوظة." : "Saved revision deleted."); } catch (error) { setMessage(error instanceof Error ? error.message : "Could not delete this revision."); } finally { setBusy(false); } }} variant="outline" className="min-h-9 flex-1 border-[#dd6367]/30 px-3 text-xs text-[#ad4044]">{lang === "ar" ? "حذف" : "Delete"}</Button></div></div>; })}{!history.length && <p className="py-4 text-sm text-slate-500">{lang === "ar" ? "لا توجد نسخ محفوظة بعد." : "No saved revisions yet."}</p>}</div>
+            </section>
             <div className="grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
                 <div className="grid gap-5">
                     <section className="rounded-3xl bg-white p-6">
-                        <h2 className="text-xl font-extrabold">Brand colors</h2>
+                        <h2 className="text-xl font-extrabold">{copy(lang, "ألوان الهوية", "Brand colors")}</h2>
                         <div className="mt-5 grid gap-4 sm:grid-cols-2">
                             {(
                                 [
@@ -1408,7 +1168,7 @@ export function AdminSettings({ lang }: { lang: Lang }) {
                                     key={key}
                                     className="grid gap-2 text-sm font-bold capitalize"
                                 >
-                                    {key}
+                                    {lang==="ar" ? ({primary:"الأساسي",deep:"التركوازي الداكن",navy:"الكحلي",accent:"الذهبي",coral:"المرجاني"} as Record<string,string>)[key] ?? key : key}
                                     <span className="flex items-center gap-2 rounded-2xl border border-slate-200 p-2">
                                         <input
                                             type="color"
@@ -1438,11 +1198,11 @@ export function AdminSettings({ lang }: { lang: Lang }) {
                     </section>
                     <section className="rounded-3xl bg-white p-6">
                         <h2 className="text-xl font-extrabold">
-                            Typography and motion
+                            {copy(lang, "الخطوط والحركة", "Typography and motion")}
                         </h2>
                         <div className="mt-5 grid gap-4 sm:grid-cols-2">
                             <label className="grid gap-2 text-sm font-bold">
-                                Arabic body
+                                {copy(lang, "خط النص العربي", "Arabic body")}
                                 <select
                                     value={draft.typography.arabic}
                                     onChange={(event) =>
@@ -1458,7 +1218,7 @@ export function AdminSettings({ lang }: { lang: Lang }) {
                                 </select>
                             </label>
                             <label className="grid gap-2 text-sm font-bold">
-                                Arabic display
+                                {copy(lang, "خط العناوين العربية", "Arabic display")}
                                 <select
                                     value={draft.typography.arabicDisplay}
                                     onChange={(event) =>
@@ -1474,7 +1234,7 @@ export function AdminSettings({ lang }: { lang: Lang }) {
                                 </select>
                             </label>
                             <label className="grid gap-2 text-sm font-bold">
-                                English
+                                {copy(lang, "الخط الإنجليزي", "English")}
                                 <select
                                     value={draft.typography.english}
                                     onChange={(event) =>
@@ -1490,7 +1250,7 @@ export function AdminSettings({ lang }: { lang: Lang }) {
                                 </select>
                             </label>
                             <label className="grid gap-2 text-sm font-bold">
-                                Motion preset
+                                {copy(lang, "مستوى الحركة", "Motion preset")}
                                 <select
                                     value={draft.motion.preset}
                                     onChange={(event) =>
@@ -1501,12 +1261,12 @@ export function AdminSettings({ lang }: { lang: Lang }) {
                                     }
                                     className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-3"
                                 >
-                                    <option value="off">Off</option>
-                                    <option value="minimal">Minimal</option>
-                                    <option value="subtle">Subtle</option>
-                                    <option value="balanced">Balanced</option>
+                                    <option value="off">{copy(lang, "بدون حركة", "Off")}</option>
+                                    <option value="minimal">{copy(lang, "محدودة", "Minimal")}</option>
+                                    <option value="subtle">{copy(lang, "خفيفة", "Subtle")}</option>
+                                    <option value="balanced">{copy(lang, "متوازنة", "Balanced")}</option>
                                     <option value="expressive">
-                                        Expressive
+                                        {copy(lang, "معبرة", "Expressive")}
                                     </option>
                                 </select>
                             </label>
@@ -1535,18 +1295,18 @@ export function AdminSettings({ lang }: { lang: Lang }) {
                                         }
                                         className="size-4 accent-[var(--brand-deep)]"
                                     />
-                                    {key.replace(/([A-Z])/g, " $1")}
+                                    {lang==="ar" ? {scrollReveal:"الظهور عند التمرير",parallax:"عمق المشهد",pageTransitions:"انتقالات الصفحات",microInteractions:"تفاعل الأزرار"}[key] : key.replace(/([A-Z])/g, " $1")}
                                 </label>
                             ))}
                         </div>
                     </section>
                     <section className="rounded-3xl bg-white p-6">
                         <h2 className="text-xl font-extrabold">
-                            Community and communication
+                            {copy(lang, "المجتمع والتواصل", "Community and communication")}
                         </h2>
                         <div className="mt-5 grid gap-4">
                             <label className="grid gap-2 text-sm font-bold">
-                                Community destination
+                                {copy(lang, "رابط المجتمع", "Community destination")}
                                 <input
                                     value={draft.navigation.community.href}
                                     onChange={(event) =>
@@ -1574,14 +1334,38 @@ export function AdminSettings({ lang }: { lang: Lang }) {
                                     }
                                     className="size-4 accent-[var(--brand-deep)]"
                                 />
-                                Enable floating communication widget
+                                {copy(lang, "إظهار زر التواصل العائم", "Enable floating communication widget")}
                             </label>
+                        </div>
+                    </section>
+                    <section className="rounded-3xl bg-white p-6">
+                        <h2 className="text-xl font-extrabold">{copy(lang, "بيانات الدعم", "Support details")}</h2>
+                        <p className="mt-2 text-sm leading-7 text-slate-500">{copy(lang, "تُعرض هذه المعلومات للتعريف بوسائل الدعم فقط. لا تعالج فرصك المدفوعات أو بيانات البطاقات.", "These fields are informational only; no payment processing or card data is handled by Forasak.")}</p>
+                        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                            {(["bankDetails", "walletDetails"] as const).flatMap((key) =>
+                                (["ar", "en"] as const).map((language) => (
+                                    <label key={`${key}-${language}`} className="grid gap-2 text-sm font-bold">
+                                        {`${key === "bankDetails" ? copy(lang,"تحويل بنكي","Bank transfer") : copy(lang,"محفظة إلكترونية","Mobile wallet")} (${language.toUpperCase()})`}
+                                        <textarea
+                                            rows={3}
+                                            value={draft.support[key][language]}
+                                            onChange={(event) =>
+                                                update("support", {
+                                                    ...draft.support,
+                                                    [key]: { ...draft.support[key], [language]: event.target.value },
+                                                })
+                                            }
+                                            className="rounded-2xl border border-slate-200 bg-slate-50 p-3"
+                                        />
+                                    </label>
+                                )),
+                            )}
                         </div>
                     </section>
                 </div>
                 <aside className="h-fit rounded-3xl bg-[var(--brand-navy)] p-6 text-white">
                     <p className="text-xs font-extrabold uppercase tracking-[.18em] text-[var(--brand-turquoise)]">
-                        Live preview
+                        {copy(lang, "معاينة مباشرة", "Live preview")}
                     </p>
                     <div className="mt-6 rounded-[28px] bg-[var(--surface-page)] p-5 text-[var(--brand-navy)]">
                         <div className="flex items-center justify-between">
@@ -1601,10 +1385,10 @@ export function AdminSettings({ lang }: { lang: Lang }) {
                                 className="text-sm font-bold"
                                 style={{ color: draft.theme.deep }}
                             >
-                                Forasak preview
+                                {copy(lang, "معاينة فرصك", "Forasak preview")}
                             </p>
                             <h3 className="mt-3 text-2xl font-extrabold">
-                                A bridge to your next step.
+                                {copy(lang, "جسر إلى خطوتك التالية", "A bridge to your next step.")}
                             </h3>
                             <button
                                 type="button"
@@ -1614,7 +1398,7 @@ export function AdminSettings({ lang }: { lang: Lang }) {
                                     color: draft.theme.navy,
                                 }}
                             >
-                                Join community
+                                {copy(lang, "انضم للمجتمع", "Join community")}
                             </button>
                         </div>
                     </div>
@@ -1633,14 +1417,14 @@ export function AdminSettings({ lang }: { lang: Lang }) {
                             variant="outline"
                             className="border-white/20 bg-white/10 text-white hover:bg-white/20"
                         >
-                            {busy ? "Saving…" : "Save draft"}
+                            {busy ? copy(lang,"جارٍ الحفظ…","Saving…") : copy(lang,"حفظ المسودة","Save draft")}
                         </Button>
                         <Button
                             disabled={busy}
                             onClick={() => void run("publish")}
                             className="bg-[var(--brand-turquoise)]"
                         >
-                            {busy ? "Publishing…" : "Publish configuration"}
+                            {busy ? copy(lang,"جارٍ النشر…","Publishing…") : copy(lang,"نشر الإعدادات","Publish configuration")}
                         </Button>
                     </div>
                 </aside>
@@ -1650,111 +1434,7 @@ export function AdminSettings({ lang }: { lang: Lang }) {
 }
 
 export function AdminList({ type, lang }: { type: string; lang: Lang }) {
-    return <AdminListView type={type} lang={lang} />;
-    /* Legacy list layout retained below during the migration and removed after the admin screen is fully cut over. */
-    type AdminRow = { id: string; title: string; meta: string; status: string };
-    const map: Record<
-        string,
-        { title: string; rows: AdminRow[] }
-    > = {
-        team: {
-            title: "Team directory",
-            rows: team.map((m) => ({
-                id: m.id,
-                title: pick(m.title, lang),
-                meta: pick(m.role, lang),
-                status: m.status,
-            })),
-        },
-        content: {
-            title: "Content hub",
-            rows: content.map((m) => ({
-                id: m.id,
-                title: pick(m.title, lang),
-                meta: m.type,
-                status: m.status,
-            })),
-        },
-        news: {
-            title: "News",
-            rows: news.map((m) => ({
-                id: m.id,
-                title: pick(m.title, lang),
-                meta: m.type,
-                status: m.status,
-            })),
-        },
-        stories: {
-            title: "Stories",
-            rows: stories.map((m) => ({
-                id: m.id,
-                title: pick(m.title, lang),
-                meta: m.type,
-                status: m.status,
-            })),
-        },
-        subscribers: {
-            title: "Subscribers",
-            rows: mockStore.subscribers.map((subscriber, index) => ({
-                id: `${subscriber.email}-${index}`,
-                title: subscriber.email,
-                meta: subscriber.consentAt.slice(0, 10),
-                status: subscriber.status,
-            })),
-        },
-        feedback: {
-            title: "Feedback",
-            rows: mockStore.feedback.map((response) => ({
-                id: response.id,
-                title: `${response.rating} / 5`,
-                meta: response.comment ?? "Anonymous rating",
-                status: "received",
-            })),
-        },
-        inquiries: {
-            title: "Inquiries",
-            rows: mockStore.inquiries.map((inquiry) => ({
-                id: inquiry.id,
-                title: inquiry.kind,
-                meta: inquiry.message,
-                status: inquiry.status,
-            })),
-        },
-    };
-    const current = map[type] ?? map.content;
-    const columns: ColumnDef<AdminRow, unknown>[] = [
-        { accessorKey: "title", header: "Title", enableSorting: true },
-        { accessorKey: "meta", header: "Category", enableSorting: true },
-        {
-            accessorKey: "status",
-            header: "Status",
-            cell: ({ getValue }) => <span className="rounded-full bg-[#e4faf5] px-3 py-1 text-xs font-bold text-[var(--brand-deep)]">{String(getValue())}</span>,
-        },
-        {
-            id: "actions",
-            header: "Actions",
-            cell: ({ row }) => <Link className="font-bold text-[var(--brand-deep)] hover:underline" to={`/admin/${type}/${row.original.id}?lang=${lang}`}>Open</Link>,
-        },
-    ];
-    return (
-        <>
-            <div className="mb-8 flex items-center justify-between">
-                <div>
-                    <p className="mb-2 text-xs font-extrabold uppercase tracking-[.2em] text-[var(--brand-deep)]">
-                        Forasak administration
-                    </p>
-                    <h1 className="text-3xl font-extrabold">{current.title}</h1>
-                </div>
-                <Link
-                    to={`/admin/${type}/new?lang=${lang}`}
-                    className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[var(--brand-turquoise)] px-5 font-bold text-[var(--brand-navy)] transition hover:-translate-y-0.5"
-                >
-                    + Add new
-                </Link>
-            </div>
-            <DataTable data={current.rows} columns={columns} searchPlaceholder="Search records" />
-        </>
-    );
+    return <LazyAdminListView type={type} lang={lang} />;
 }
 
 export function AdminGeneric({ type }: { type: string }) {
@@ -1765,11 +1445,9 @@ export function AdminGeneric({ type }: { type: string }) {
                     className="mx-auto text-[var(--brand-turquoise)]"
                     size={40}
                 />
-                <h1 className="mt-4 text-2xl font-extrabold capitalize">
-                    {type.replace("-", " ")}
-                </h1>
+                <h1 className="mt-4 text-2xl font-extrabold">Page not found</h1>
                 <p className="mt-2 max-w-md text-sm leading-7 text-slate-500">
-                    This module is not yet available in the current admin build.
+                    The requested administration route is not available. Return to the dashboard to continue.
                 </p>
                 <Link
                     to="/admin?lang=en"
@@ -1780,4 +1458,22 @@ export function AdminGeneric({ type }: { type: string }) {
             </div>
         </div>
     );
+}
+
+export function AdminEditor({ type, id, lang }: { type: string; id?: string; lang: Lang }) {
+    if (id && ["subscribers", "feedback", "inquiries"].includes(type)) {
+        return <LazyAdminEngagementView type={type as "subscribers" | "feedback" | "inquiries"} id={id} lang={lang} />;
+    }
+    if (["content", "team", "news", "stories"].includes(type)) {
+        return <LazyAdminEditorView type={type as "content" | "team" | "news" | "stories"} id={id} lang={lang} />;
+    }
+    return <AdminGeneric type={`${type} editor`} />;
+}
+
+export function AdminMedia({ lang }: { lang: Lang }) {
+    return <LazyAdminMediaView lang={lang} />;
+}
+
+export function AdminCategories({ lang }: { lang: Lang }) {
+    return <LazyAdminCategoriesView lang={lang} />;
 }

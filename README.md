@@ -4,6 +4,10 @@
 
 Forasak is a public-facing, Arabic-first (RTL default with English LTR toggle) community and educational platform with an administrative CMS, built to connect Arab youth with educational and professional opportunities.
 
+## Paper bridge release
+
+On Windows, configure PostgreSQL in .NET User Secrets or the environment, then run `Start-Forasak.cmd`. Run npm commands from `frontend`. For server-rendered discovery metadata, build the frontend before publishing the ASP.NET Core project. See [تشغيل النسخة ومراجعة الحركة والبحث والبريد](docs/reports/SEARCH_AND_MOTION_AR.md).
+
 ## Repository Status
 
 - **Phase**: Frontend implementation and architecture validation; production business logic remains Phase 06

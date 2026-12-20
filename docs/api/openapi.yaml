@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Forasak API
   version: 1.0.0-draft
-  description: Remediation contract. Site configuration endpoints are implemented locally with a development persistence adapter; PostgreSQL and production identity remain pending.
+  description: Forasak production API contract. Public reads expose published records only; administrative writes require the Admin role and CSRF protection. PostgreSQL persistence and Identity are implemented in the current release candidate.
 servers:
   - url: https://example.invalid/api/v1
 paths:
@@ -34,6 +34,30 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ContentItem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /og/team/{slug}.png:
+    get:
+      summary: Generate a published Arabic-capable team social card
+      operationId: getTeamSocialCard
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: PNG social card
+          content:
+            image/png: { schema: { type: string, format: binary } }
+        '404': { description: Published team member not found }
+  /og/story/{slug}.png:
+    get:
+      summary: Generate a published Arabic-capable story social card
+      operationId: getStorySocialCard
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: PNG social card
+          content:
+            image/png: { schema: { type: string, format: binary } }
+        '404': { description: Published story not found }
   /subscribers:
     post:
       summary: Subscribe an email address

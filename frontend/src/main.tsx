@@ -8,3 +8,6 @@ createRoot(document.getElementById("app")!).render(
         <App />
     </StrictMode>,
 );
+import "@fontsource/aref-ruqaa/arabic-700.css";
+import "./paper.css";
+import "./studio.css";

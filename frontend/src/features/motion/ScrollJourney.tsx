@@ -1,13 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { pick, useReducedMotion } from "../../components";
 import { useSiteConfig } from "../../config/ConfigProvider";
 import type { Lang, Localized } from "../../types";
-
-gsap.registerPlugin(ScrollTrigger);
+import { loadGsap } from "./gsapRuntime";
 
 type JourneyChapter = {
     id: string;
@@ -81,8 +78,12 @@ export function ScrollJourney({ lang }: { lang: Lang }) {
         const root = rootRef.current;
         if (!root) return;
 
-        const context = gsap.context(() => {
-            const panels = gsap.utils.toArray<HTMLElement>("[data-scroll-panel]", root);
+        let disposed = false;
+        let context: { revert: () => void } | undefined;
+        void loadGsap().then(({ gsap, ScrollTrigger }) => {
+            if (disposed || !rootRef.current) return;
+            context = gsap.context(() => {
+                const panels = gsap.utils.toArray<HTMLElement>("[data-scroll-panel]", root);
 
             panels.forEach((panel, index) => {
                 ScrollTrigger.create({
@@ -151,9 +152,10 @@ export function ScrollJourney({ lang }: { lang: Lang }) {
                     },
                 );
             }
-        }, rootRef);
+            }, rootRef);
+        });
 
-        return () => context.revert();
+        return () => { disposed = true; context?.revert(); };
     }, [config.motion.enabled, config.motion.parallax, config.motion.scrollReveal, reducedMotion]);
 
     const goToChapter = (id: string) => {

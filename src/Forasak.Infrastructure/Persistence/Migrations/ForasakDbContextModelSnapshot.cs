@@ -23,6 +23,37 @@ namespace Forasak.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Forasak.Domain.Entities.AdminAuditEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ResourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ResourceType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt", "ResourceType");
+
+                    b.ToTable("AdminAuditEvents", "forasak");
+                });
+
             modelBuilder.Entity("Forasak.Domain.Entities.Category", b =>
                 {
                     b.Property<Guid>("Id")
@@ -65,6 +96,10 @@ namespace Forasak.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<int>("Rating")
                         .HasColumnType("integer");
 
@@ -87,6 +122,16 @@ namespace Forasak.Infrastructure.Persistence.Migrations
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int>("EmailDeliveryAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("EmailDeliveryStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("EmailLastAttemptAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
@@ -156,6 +201,12 @@ namespace Forasak.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DraftJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("DraftUpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset?>("PublishedAt")
@@ -235,10 +286,18 @@ namespace Forasak.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("UnsubscribedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("WelcomeAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("WelcomeDueAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("WelcomeDueAt");
 
                     b.ToTable("Subscribers", "forasak");
                 });
@@ -456,6 +515,10 @@ namespace Forasak.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("CategoryId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CourseKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.Property<string>("CoverMediaUrl")
                         .HasColumnType("text");
 
@@ -464,6 +527,10 @@ namespace Forasak.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("EventDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Instructor")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
 
                     b.Property<string>("OutcomesJson")
                         .IsRequired()
@@ -604,6 +671,9 @@ namespace Forasak.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ImageUrl")
                         .HasColumnType("text");
 
@@ -642,6 +712,8 @@ namespace Forasak.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Slug")
                         .IsUnique();
+
+                    b.HasIndex("Status", "DisplayOrder", "NameEn");
 
                     b.ToTable("TeamMembers", "forasak");
                 });

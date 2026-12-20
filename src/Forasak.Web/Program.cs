@@ -1,7 +1,10 @@
 using Forasak.Application.SiteConfiguration;
 using Forasak.Infrastructure.Identity;
 using Forasak.Infrastructure.Persistence;
+using Forasak.Infrastructure.Email;
 using Forasak.Infrastructure.SiteConfiguration;
+using Forasak.Infrastructure.Storage;
+using Forasak.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
@@ -9,20 +12,20 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
 builder.Services.AddControllersWithViews().AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
+builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
 builder.Services.AddHealthChecks();
 var connectionString = builder.Configuration.GetConnectionString("Forasak") ?? builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("ConnectionStrings:Forasak is required. Configure the authorized PostgreSQL connection in User Secrets or the deployment environment.");
+}
 builder.Services.AddDbContext<ForasakDbContext>(options =>
 {
-    if (!string.IsNullOrWhiteSpace(connectionString))
-    {
-        options.UseNpgsql(connectionString);
-    }
-    else
-    {
-        options.UseInMemoryDatabase("forasak-development-only");
-    }
+    options.UseNpgsql(connectionString);
 });
 builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
 {
@@ -39,16 +42,36 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.Name = "forasak.admin";
     options.Cookie.HttpOnly = true;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.None : CookieSecurePolicy.Always;
+    options.Cookie.SameSite = builder.Environment.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.Strict;
     options.LoginPath = "/api/v1/auth/login";
 });
 builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddScoped<DatabaseInitializer>();
+builder.Services.AddHostedService<Forasak.Web.WelcomeWorker>();
 builder.Services.AddScoped<ISiteConfigurationStore, PostgresSiteConfigurationStore>();
+builder.Services.AddHttpClient<SupabaseStorageService>();
+if (builder.Environment.IsDevelopment() && string.Equals(builder.Configuration["Media:Provider"], "Local", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddScoped<IMediaStorage, LocalMediaStorageService>();
+}
+else
+{
+    builder.Services.AddScoped<IMediaStorage>(services => services.GetRequiredService<SupabaseStorageService>());
+}
+builder.Services.AddScoped<OpenGraphImageService>();
+builder.Services.AddSingleton<MediaOptimizationService>();
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<AdminAuditMiddleware>();
 builder.Services.AddHealthChecks().AddDbContextCheck<ForasakDbContext>("database");
+var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
+if (corsOrigins.Contains("*", StringComparer.Ordinal) || (!builder.Environment.IsDevelopment() && corsOrigins.Length == 0))
+{
+    throw new InvalidOperationException("Cors:Origins must contain the deployed frontend origin outside Development.");
+}
 builder.Services.AddCors(options => options.AddPolicy("frontend", policy => policy
-    .WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:5173"])
+    .WithOrigins(corsOrigins.Length > 0 ? corsOrigins : ["http://localhost:5173"])
+    .AllowCredentials()
     .AllowAnyHeader()
     .AllowAnyMethod()));
 builder.Services.AddRateLimiter(options =>
@@ -61,7 +84,43 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+if (args.Contains("--reconcile-admin-password", StringComparer.OrdinalIgnoreCase))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("Admin password reconciliation is restricted to the Development environment.");
+    }
+
+    using var maintenanceScope = app.Services.CreateScope();
+    var initializer = maintenanceScope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
+    await initializer.InitializeAsync();
+    await initializer.ReconcileAdminPasswordAsync();
+    return;
+}
+
+if (args.Contains("--replace-catalog-with-examples", StringComparer.OrdinalIgnoreCase))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("Catalog replacement is restricted to the Development environment.");
+    }
+
+    using var maintenanceScope = app.Services.CreateScope();
+    var initializer = maintenanceScope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
+    await initializer.InitializeAsync();
+    await initializer.ReplaceCatalogWithForasakExamplesAsync();
+    return;
+}
+
 // Configure the HTTP request pipeline.
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+        context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; media-src 'self' https:; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.googletagmanager.com; connect-src 'self' https://*.supabase.co https://www.google-analytics.com https://*.google-analytics.com";
+    await next();
+});
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -69,12 +128,15 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseResponseCompression();
+app.UseStaticFiles();
 app.UseRouting();
 app.UseCors("frontend");
 app.UseRateLimiter();
 app.UseAuthentication();
 
 app.UseAuthorization();
+app.UseMiddleware<AdminAuditMiddleware>();
 
 using (var scope = app.Services.CreateScope())
 {
@@ -85,10 +147,6 @@ app.MapHealthChecks("/healthz");
 app.MapControllers();
 app.MapStaticAssets();
 
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
-
+app.UseFrontend();
 
 app.Run();

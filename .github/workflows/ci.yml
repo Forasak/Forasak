@@ -24,8 +24,11 @@ jobs:
       - name: Build solution
         run: dotnet build --no-restore --configuration Release
 
-      - name: Run unit tests
-        run: dotnet test tests/Forasak.UnitTests/Forasak.UnitTests.csproj --no-build --configuration Release --verbosity normal
+      - name: Check vulnerable .NET packages
+        run: dotnet list ./Forasak.slnx package --vulnerable --include-transitive
+
+      - name: Run test suite
+        run: dotnet test --no-build --configuration Release --verbosity normal
 
   frontend-build:
     runs-on: ubuntu-latest
@@ -46,5 +49,17 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Type check frontend
+        run: npm run typecheck
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Run frontend unit tests
+        run: npm run test:unit
+
       - name: Build frontend
         run: npm run build
+
+      - name: Audit production frontend dependencies
+        run: npm run audit

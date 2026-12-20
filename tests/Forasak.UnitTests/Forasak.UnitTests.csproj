@@ -13,6 +13,10 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.HarfBuzz" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,6 +27,7 @@
     <ProjectReference Include="..\..\src\Forasak.Domain\Forasak.Domain.csproj" />
     <ProjectReference Include="..\..\src\Forasak.Application\Forasak.Application.csproj" />
     <ProjectReference Include="..\..\src\Forasak.Infrastructure\Forasak.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Forasak.Web\Forasak.Web.csproj" />
   </ItemGroup>
 
 </Project>

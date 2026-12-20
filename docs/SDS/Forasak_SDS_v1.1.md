@@ -2,7 +2,7 @@
 
 ## Status
 
-This is a remediation draft. It amends, rather than silently rewrites, the approved SRS baseline and the v1.0 SDS. Phase 04 is reopened for human acceptance defects. Phase 05 is amended for the configuration and motion architecture. The explicitly authorized configuration capability is implemented locally; production PostgreSQL, Identity, and resource CRUD remain pending.
+This is a remediation draft. It amends, rather than silently rewrites, the approved SRS baseline and the v1.0 SDS. Phase 04 is reopened for human acceptance defects. Phase 05 is amended for the configuration and motion architecture. Phase 06/07 implementation and verification are complete for the local release candidate; external provider provisioning, deployment configuration, and backup-restore rehearsal remain conditional launch actions.
 
 ## Frontend
 
@@ -18,12 +18,12 @@ The schema covers branding, theme, typography, layout, navigation/community CTA,
 
 ## Backend boundary
 
-`SiteConfigurationController` and `ISiteConfigurationStore` define the API/application boundary. `FileSiteConfigurationStore` is a development adapter only. PostgreSQL/EF Core/Npgsql persistence, migrations, production Identity, and audit tables are intentionally not claimed complete because this machine has no running PostgreSQL service and Docker Desktop is unavailable.
+`SiteConfigurationController` and `ISiteConfigurationStore` define the API/application boundary. `PostgresSiteConfigurationStore` persists validated versions through EF Core/Npgsql. PostgreSQL migrations, production Identity, resource CRUD, protected previews, media/email adapters, and public publication boundaries are implemented and covered by the final verification report. Configuration revisions provide the audit history for settings changes; broader administrative activity logging remains a documented operational consideration.
 
 ## Security and deployment limitations
 
-The local development admin key is read from development configuration and is accepted only as a local verification aid. It must be replaced with the approved server-side identity and authorization architecture before any production deployment. No deployment or remote infrastructure changes were made.
+The local Development environment uses User Secrets and a local cookie policy for the Vite proxy. Production requires server-side Identity secrets, Secure/HttpOnly cookies, HTTPS, explicit CORS origins, Supabase Storage credentials, and an approved SMTP sender. No deployment or remote infrastructure changes were made.
 
 ## Testing strategy
 
-Frontend typecheck/build, backend build/tests, route smoke checks, font checks, motion checks, widget checks, configuration draft/publish/rollback, ETag synchronization, responsive checks, and console checks are recorded in the remediation reports. PostgreSQL integration and production identity tests are blocked, not passed.
+Frontend typecheck/lint/build, backend build/tests, opt-in PostgreSQL persistence, route smoke checks, formal axe, font checks, motion checks, widget checks, configuration draft/publish/rollback, ETag synchronization, responsive checks, and console checks are recorded in `docs/reports/PHASE_06_07_FINAL_VERIFICATION.md`. External storage/SMTP delivery and isolated backup restore remain intentionally unverified until the required infrastructure is supplied.

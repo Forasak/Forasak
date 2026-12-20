@@ -1,0 +1,42 @@
+{
+  "chapters": [
+    [
+      "افهم نفسك",
+      "Know yourself",
+      "اكتب مهارة تستمتع باستخدامها ومشكلة تهمك. عند التقاطع تبدأ رحلتك.",
+      "Write down a skill you enjoy using and a problem you care about. Start where they meet."
+    ],
+    [
+      "ابحث عن فرصتك",
+      "Find your fit",
+      "اختر فرصتين وقارن بين شروطهما والوقت المتاح لك. ماذا ستتعلّم في كل منهما؟",
+      "Compare the requirements and time commitment of two opportunities. What will you learn in each?"
+    ],
+    [
+      "قدّم نفسك",
+      "Make your case",
+      "احكِ عن موقف حقيقي. ماذا فعلت؟ ما الذي تغيّر؟ اربط التجربة بما تتطلبه الفرصة.",
+      "Tell a true story. What did you do? What changed? Connect that experience to the role."
+    ],
+    [
+      "تميّز وتواصل",
+      "Keep growing",
+      "اطلب ملاحظة محددة على طلبك. شارك ما تعلّمته مع شخص يبدأ رحلته اليوم.",
+      "Ask for specific feedback on your application. Pass what you learned to someone starting today."
+    ]
+  ],
+  "experience": [
+    [
+      "أربع محطات بين سؤال «أبدأ منين؟» وتقديم طلبك. حرّك الصفحة لتبني الجسر، أو اختر رقم المحطة لتنتقل إليها.",
+      "Four steps from a first question to a stronger application. Scroll to build the bridge or use the numbered stops to explore."
+    ],
+    [
+      "في الصفحة الرئيسية تمرّ بطاقات التحديات من اليمين إلى اليسار. عند النهر، نستخدم حركة مرتبطة بالتمرير (سكرول أنيميشن) لبناء الجسر قوسًا بعد قوس. تتحرك المدينة ببطء خلفه فيما يتقدّم القارب في المقدمة.",
+      "On the homepage, challenge cards travel from right to left. At the river, a slower skyline and a passing sailboat give the scene depth. Each new span of the bridge marks a step in your journey."
+    ],
+    [
+      "رسمنا المشهد بطبقات SVG وربطناها بالتمرير باستخدام GSAP وScrollTrigger. يضيف Lenis قصورًا ذاتيًا لعجلة الماوس في الرئيسية. عند تفعيل تقليل الحركة في جهازك، تظهر المحطات معًا دون تثبيت المشهد.",
+      "SVG layers follow a GSAP ScrollTrigger timeline. Lenis adds wheel inertia on the homepage. With reduced motion enabled, all four steps appear together without pinning."
+    ]
+  ]
+}

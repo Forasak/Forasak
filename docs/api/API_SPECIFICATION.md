@@ -1,6 +1,6 @@
 # Forasak API Specification
 
-This is a proposed contract for Phase 06. Endpoints are not implemented by the Phase 04/05 foundation unless explicitly marked otherwise.
+This is the Phase 06 API contract and route inventory. The current implementation is verified in `docs/reports/PHASE_06_07_FINAL_VERIFICATION.md`; this file remains the stable contract reference.
 
 ## Conventions
 
@@ -19,6 +19,8 @@ This is a proposed contract for Phase 06. Endpoints are not implemented by the P
 | Team | `GET /team`, `GET /team/{slug}` | Public published read |
 | News | `GET /news`, `GET /news/{slug}` | Public published read |
 | Stories | `GET /stories`, `GET /stories/{slug}` | Public published read |
+| Social cards | `GET /og/team/{slug}.png`, `GET /og/story/{slug}.png` (also under `/api/v1/og`) | Public, published records only |
+| Discovery | `GET /robots.txt`, `GET /sitemap.xml` | Public |
 | Engagement | `POST /subscribers`, `POST /feedback`, `POST /inquiries` | Public, validated/rate-limited |
 | Admin content | `POST/PUT /admin/content`, `POST /admin/content/{id}/publish` | Admin |
 | Admin media | `POST /admin/media` | Admin, upload policy |

@@ -1,3 +1,7 @@
+import { root, routePath, apiOrigin } from "./hosting";
+import {useNavigationVisibility} from "./features/motion/useNavigationVisibility";
+import { LayoutDashboard, Users, LibraryBig, Tags, Newspaper, BookOpen, Images, Mail, Star, Inbox, Settings, LogOut, ExternalLink } from "lucide-react";
+import { Switches, Socials } from "./features/BrandControls";
 import {
     useEffect,
     useLayoutEffect,
@@ -13,27 +17,29 @@ import {
     Check,
     ChevronDown,
     FileText,
-    Globe2,
     HeartHandshake,
     Menu,
     MessageCircle,
-    Moon,
     Search,
     Sparkles,
-    Sun,
     X,
 } from "lucide-react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import type { Lang, Localized } from "./types";
 import { useSiteConfig } from "./config/ConfigProvider";
-
-gsap.registerPlugin(ScrollTrigger);
+import { apiServices } from "./services";
+import { loadGsap } from "./features/motion/gsapRuntime";
 
 export const pick = (value: Localized, lang: Lang) =>
     value[lang === "ar" ? 0 : 1];
 export const isArabic = (lang: Lang) => lang === "ar";
+
+export const mediaSrc = (value: string | undefined, fallback: string) => {
+    if (!value) return root + `/media/${fallback}`;
+    if (value.startsWith("/media/")) return root + value;
+    if (/^\/(uploads|og|api)\//.test(value)) return apiOrigin + value;
+    return value.startsWith("/") || /^(?:https?:|data:)/i.test(value) ? value : root + `/media/${value}`;
+};
 
 export function useLang(): Lang {
     const search = new URLSearchParams(useLocation().search);
@@ -55,71 +61,8 @@ export function useReducedMotion() {
 export function Reveal({
     children,
     className = "",
-    delay = 0,
-}: {
-    children: ReactNode;
-    className?: string;
-    delay?: number;
-}) {
-    const ref = useRef<HTMLDivElement>(null);
-    const { config } = useSiteConfig();
-    useEffect(() => {
-        const element = ref.current;
-        if (!element) return;
-        const prefersReduced = window.matchMedia(
-            "(prefers-reduced-motion: reduce)",
-        ).matches;
-        const motionOn =
-            config.motion.enabled &&
-            config.motion.scrollReveal &&
-            config.motion.preset !== "off" &&
-            !prefersReduced;
-        if (!motionOn) return;
-        const multipliers = {
-            minimal: 0.65,
-            subtle: 0.82,
-            balanced: 1,
-            expressive: 1.12,
-        };
-        const multiplier =
-            multipliers[config.motion.preset as keyof typeof multipliers] ?? 1;
-        const context = gsap.context(() => {
-            gsap.fromTo(
-                element,
-                { autoAlpha: 0, y: 26 },
-                {
-                    autoAlpha: 1,
-                    y: 0,
-                    duration:
-                        (config.motion.revealDurationMs / 1000) * multiplier,
-                    delay: delay / 1000,
-                    ease: "power3.out",
-                    clearProps: "transform",
-                    scrollTrigger: {
-                        trigger: element,
-                        start: "top 88%",
-                        once: true,
-                    },
-                },
-            );
-        }, ref);
-        return () => context.revert();
-    }, [
-        config.motion.enabled,
-        config.motion.preset,
-        config.motion.revealDurationMs,
-        config.motion.scrollReveal,
-        delay,
-    ]);
-    return (
-        <div
-            ref={ref}
-            className={`reveal ${className}`}
-            style={{ transitionDelay: `${delay}ms` }}
-        >
-            {children}
-        </div>
-    );
+}: { children: ReactNode; className?: string; delay?: number }) {
+    return <div className={className}>{children}</div>;
 }
 
 export function Button({
@@ -140,7 +83,7 @@ export function Button({
     };
     return (
         <button
-            className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-bold transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-turquoise)] disabled:cursor-not-allowed disabled:opacity-50 ${styles[variant]} ${className}`}
+            className={`action-button inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-bold transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-turquoise)] disabled:cursor-not-allowed disabled:opacity-50 ${styles[variant]} ${className}`}
             {...props}
         >
             {children}
@@ -165,11 +108,10 @@ export function Logo({
             className="group inline-flex items-center gap-3"
         >
             <span
-                className={`grid size-11 place-items-center overflow-hidden rounded-2xl shadow-sm transition duration-300 group-hover:rotate-3 ${inverse ? "bg-[var(--brand-turquoise)]" : "bg-[var(--brand-navy)]"}`}
-            >
+                className="brand-window">
                 <img
-                    src={config.branding.logoUrl}
-                    alt={config.branding.websiteName["en"]}
+                    src={mediaSrc(config.branding.logoUrl,"logo.webp")}
+                    alt={compact ? config.branding.websiteName["en"] : ""}
                     className="size-full object-cover"
                 />
             </span>
@@ -222,14 +164,15 @@ export function MediaCard({
     image?: string;
     href?: string;
 }) {
+    const lang = useLang();
     return (
         <Link
             to={href}
-            className="group block overflow-hidden rounded-[28px] border-2 border-[var(--brand-navy)] bg-[var(--brand-turquoise)] p-0 transition duration-300 hover:-translate-y-2 hover:shadow-[10px_12px_0_var(--brand-deep)]"
+            className="media-card group block overflow-hidden rounded-[28px] border-2 border-[var(--brand-navy)] bg-[var(--brand-turquoise)] p-0 transition duration-300 hover:-translate-y-2 hover:shadow-[10px_12px_0_var(--brand-deep)]"
         >
             <div className="relative h-52 overflow-hidden bg-[#d4f4ee]">
                 <img
-                    src={`/media/${image}`}
+                    src={mediaSrc(image, "guide.webp")}
                     alt={title}
                     className="size-full object-cover transition duration-500 group-hover:scale-105"
                 />
@@ -238,14 +181,14 @@ export function MediaCard({
                 </span>
             </div>
             <div className="p-5">
-            <h3 className="text-lg font-extrabold text-[var(--brand-navy)]">
+            <h2 className="text-lg font-extrabold text-[var(--brand-navy)]">
                 {title}
-            </h3>
-            <p className="mt-2 line-clamp-2 text-sm leading-7 text-[var(--ink-muted)]">
+            </h2>
+            <p className="mt-2 text-sm leading-7 text-[var(--ink-muted)]">
                 {summary}
             </p>
             <span className="mt-4 inline-flex items-center gap-2 text-sm font-extrabold text-[var(--brand-deep)]">
-                استكشف <ArrowLeft size={16} />
+                {lang==="ar"?"استكشف":"Explore"} <ArrowLeft size={16} />
             </span>
             </div>
         </Link>
@@ -261,16 +204,37 @@ export function Modal({
     onClose: () => void;
     children: ReactNode;
 }) {
+    const panelRef = useRef<HTMLDivElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
     useEffect(() => {
         const previousOverflow = document.body.style.overflow;
+        const previousFocus = document.activeElement as HTMLElement | null;
         document.body.style.overflow = "hidden";
+        const focusTimer = window.setTimeout(() => closeRef.current?.focus(), 0);
         return () => {
+            window.clearTimeout(focusTimer);
             document.body.style.overflow = previousOverflow;
+            previousFocus?.focus?.({preventScroll:true});
         };
     }, []);
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape") onClose();
+            if (event.key === "Escape") {
+                onClose();
+                return;
+            }
+            if (event.key !== "Tab" || !panelRef.current) return;
+            const focusable = Array.from(panelRef.current.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")).filter((element) => !element.hasAttribute("disabled"));
+            if (!focusable.length) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
         };
         document.addEventListener("keydown", handleKeyDown);
         return () => document.removeEventListener("keydown", handleKeyDown);
@@ -280,20 +244,21 @@ export function Modal({
             className="fs-modal-backdrop fixed inset-0 z-[100] grid min-h-dvh place-items-center overflow-y-auto bg-[var(--brand-navy)]/55 p-4 backdrop-blur-sm sm:p-6"
             role="dialog"
             aria-modal="true"
-            aria-label={title}
+            aria-labelledby="forasak-modal-title"
             onMouseDown={(event) =>
                 event.target === event.currentTarget && onClose()
             }
         >
-            <div className="fs-modal-panel max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-[28px] bg-[var(--theme-surface)] p-6 text-[var(--theme-ink)] shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:p-8">
+            <div data-lenis-prevent ref={panelRef} className="fs-modal-panel max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-[28px] bg-[var(--theme-surface)] p-6 text-[var(--theme-ink)] shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:p-8">
                 <div className="mb-6 flex items-start justify-between gap-4">
-                    <h2 className="text-2xl font-extrabold text-[var(--brand-navy)]">
+                    <h2 id="forasak-modal-title" className="text-2xl font-extrabold text-[var(--brand-navy)]">
                         {title}
                     </h2>
                     <button
+                        ref={closeRef}
                         type="button"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={document.documentElement.lang==="ar"?"إغلاق":"Close"}
                         className="rounded-xl p-2 text-[var(--ink-muted)] transition hover:bg-[var(--surface-mint)]"
                     >
                         <X size={20} />
@@ -310,29 +275,29 @@ export function PublicShell({
     lang,
     onSubscribe,
     onFeedback,
+    feedbackEnabled,
 }: {
     children: ReactNode;
     lang: Lang;
     onSubscribe: () => void;
     onFeedback: () => void;
+    feedbackEnabled: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const [communicationOpen, setCommunicationOpen] = useState(false);
     const [cookieChoice, setCookieChoice] = useState<string | null>(null);
-    const [themeMode, setThemeMode] = useState<"light" | "dark">("light");
+    const [themeMode, setThemeMode] = useState<"light" | "dark">(() => document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     const [navScrolled, setNavScrolled] = useState(false);
     const footerRef = useRef<HTMLElement>(null);
     const location = useLocation();
     const navigate = useNavigate();
-    const { config } = useSiteConfig();
+    const { config, apiAvailable } = useSiteConfig();
     const storyHome = location.pathname === "/";
     const nav = config.navigation.items
         .filter((item) => item.visible)
         .sort((a, b) => a.order - b.order)
         .map((item) => [item.label[lang], item.href] as const);
-    const displayNav = storyHome
-        ? nav.filter(([, href]) => href !== "/" && !href.includes("/news")).slice(0, 5)
-        : nav;
+    const displayNav = nav;
     const community = config.navigation.community;
     const channels = config.communication.channels.filter(
         (channel) => channel.enabled && channel.href.trim(),
@@ -340,37 +305,46 @@ export function PublicShell({
     useEffect(() => {
         document.documentElement.lang = lang;
         document.documentElement.dir = isArabic(lang) ? "rtl" : "ltr";
-        document.title = config.seo.title[lang];
-    }, [config.seo.title, lang]);
+    }, [lang]);
     useEffect(() => {
         setCookieChoice(localStorage.getItem("forasak.cookie-consent"));
-        const savedTheme = localStorage.getItem("forasak.theme");
-        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        setThemeMode(savedTheme === "dark" || (!savedTheme && prefersDark) ? "dark" : "light");
     }, []);
+    useEffect(() => {
+        const measurementId = import.meta.env.VITE_GA4_MEASUREMENT_ID as string | undefined;
+        if (cookieChoice !== "accepted" || !measurementId || document.querySelector("script[data-forasak-ga4]")) return;
+        const script = document.createElement("script");
+        script.async = true;
+        script.dataset.forasakGa4 = "true";
+        script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
+        document.head.appendChild(script);
+        const dataLayer = ((window as Window & { dataLayer?: unknown[] }).dataLayer ??= []);
+        const gtag = (...args: unknown[]) => dataLayer.push(args);
+        gtag("js", new Date());
+        gtag("config", measurementId, { anonymize_ip: true });
+    }, [cookieChoice]);
     useLayoutEffect(() => {
         const footer = footerRef.current;
-        if (!footer || !config.motion.enabled || !config.motion.scrollReveal || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        if (!storyHome || !footer || !config.motion.enabled || config.motion.preset==="off" || !config.motion.scrollReveal || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         const words = footer.querySelectorAll<HTMLElement>("[data-footer-word]");
-        const context = gsap.context(() => {
-            gsap.fromTo(
-                words,
-                { autoAlpha: 0, y: 34, x: (index: number) => index % 3 === 0 ? -58 : index % 3 === 1 ? 48 : 26, rotate: (index: number) => index % 2 ? 2 : -2 },
-                { autoAlpha: 1, y: 0, x: 0, rotate: 0, duration: 0.72, ease: "back.out(1.35)", stagger: 0.055, clearProps: "transform", scrollTrigger: { trigger: footer, start: "top 84%", once: true } },
-            );
-        }, footer);
-        return () => context.revert();
-    }, [config.motion.enabled, config.motion.scrollReveal, lang]);
+        let disposed = false;
+        let context: { revert: () => void } | undefined;
+        void loadGsap().then(({ gsap }) => {
+            if (disposed || !footerRef.current) return;
+            context = gsap.context(() => {
+                gsap.fromTo(
+                    words,
+                    { opacity: 0, y: 34, x: (index: number) => index % 3 === 0 ? -58 : index % 3 === 1 ? 48 : 26, rotate: (index: number) => index % 2 ? 2 : -2 },
+                    { opacity: 1, y: 0, x: 0, rotate: 0, duration: 0.72, ease: "back.out(1.35)", stagger: 0.055, clearProps: "transform", scrollTrigger: { trigger: words[0], start: "top bottom", once: true } },
+                );
+            }, footer);
+        });
+        return () => { disposed = true; context?.revert(); };
+    }, [config.motion.enabled, config.motion.preset, config.motion.scrollReveal, lang, storyHome]);
     useEffect(() => {
         document.documentElement.dataset.theme = themeMode;
         localStorage.setItem("forasak.theme", themeMode);
     }, [themeMode]);
-    useEffect(() => {
-        const onScroll = () => setNavScrolled(window.scrollY > 18);
-        onScroll();
-        window.addEventListener("scroll", onScroll, { passive: true });
-        return () => window.removeEventListener("scroll", onScroll);
-    }, []);
+    useNavigationVisibility(open || communicationOpen,location.pathname,setNavScrolled);
     const switchLanguage = () => {
         const next = lang === "ar" ? "en" : "ar";
         const query = new URLSearchParams(location.search);
@@ -384,11 +358,11 @@ export function PublicShell({
             dir={isArabic(lang) ? "rtl" : "ltr"}
             className="theme-page min-h-screen bg-[var(--theme-page)] text-[var(--theme-ink)]"
         >
-            <header className={`fixed inset-x-0 top-0 z-40 px-3 text-white transition-[padding] duration-300 sm:px-5 ${navScrolled ? "pt-2" : "pt-4"}`}>
-                <div className={`glass-nav mx-auto flex h-[68px] max-w-7xl items-center justify-between rounded-[22px] border px-4 sm:px-7 ${storyHome ? "glass-nav-home max-w-[1120px] shadow-[0_18px_35px_rgba(0,0,0,.24)]" : "border-[var(--theme-border)]"}`}>
-                    <Logo lang={lang} inverse={storyHome || themeMode === "dark"} />
+            <header className={`fixed inset-x-0 top-0 z-40 px-3 text-[var(--theme-ink)] transition-[padding] duration-300 sm:px-5 ${navScrolled ? "pt-2" : "pt-4"}`}>
+                <div className="glass-nav mx-auto flex h-[68px] max-w-7xl items-center justify-between rounded-[22px] border border-[var(--theme-border)] px-4 sm:px-7">
+                    <Logo lang={lang} inverse={themeMode === "dark"} />
                     <nav
-                        className="hidden items-center gap-1 lg:flex"
+                        className="hidden items-center gap-1 xl:flex"
                         aria-label="Primary"
                     >
                         {displayNav.map(([label, href]) => (
@@ -396,47 +370,26 @@ export function PublicShell({
                                 key={href}
                                 to={`${href}?lang=${lang}`}
                                 className={({ isActive }) =>
-                                    `rounded-xl px-3 py-2 text-sm font-bold transition ${isActive ? (storyHome ? "bg-white/10 text-[var(--brand-turquoise)]" : "bg-[var(--surface-mint)] text-[var(--brand-deep)]") : storyHome ? "text-white/70 hover:bg-white/5 hover:text-white" : "text-[var(--ink-muted)] hover:text-[var(--brand-navy)]"}`
+                                    `rounded-xl px-3 py-2 text-sm font-bold transition ${isActive ? "bg-[var(--surface-mint)] text-[var(--brand-deep)]" : "text-[var(--theme-ink)] hover:text-[var(--brand-deep)]"}`
                                 }
                             >
                                 {label}
                             </NavLink>
                         ))}
                     </nav>
+                    <Switches lang={lang} dark={themeMode==="dark"} theme={toggleTheme} language={switchLanguage}/>
                     <div className="hidden items-center gap-2 sm:flex">
-                        <Button
-                            variant="ghost"
-                            className={`min-h-10 px-3 text-sm ${storyHome || themeMode === "dark" ? "text-white hover:bg-white/10 hover:text-white" : "text-[var(--theme-ink)] hover:bg-[var(--surface-mint)]"}`}
-                            onClick={switchLanguage}
-                        >
-                            <Globe2 size={16} />
-                            {lang === "ar" ? "EN" : "عربي"}
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            aria-label={lang === "ar" ? "تبديل الثيم" : "Toggle theme"}
-                            className={`min-h-10 px-3 text-sm ${storyHome || themeMode === "dark" ? "text-white hover:bg-white/10 hover:text-white" : "text-[var(--theme-ink)] hover:bg-[var(--surface-mint)]"}`}
-                            onClick={toggleTheme}
-                        >
-                            {themeMode === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-                        </Button>
-                        <Link
-                            to={`/contact?lang=${lang}`}
-                            className={`inline-flex min-h-10 items-center justify-center rounded-2xl px-4 text-sm font-extrabold transition hover:-translate-y-0.5 ${storyHome ? "bg-white text-[var(--brand-navy)] hover:bg-[#f0ece8]" : "bg-[var(--theme-ink)] text-[var(--theme-page)]"}`}
-                        >
-                            {lang === "ar" ? "انضم إلينا" : "JOIN US"}
-                        </Link>
                         {community.enabled &&
                             (community.href.startsWith("/") ? (
                                 <Link
-                                    className={`inline-flex min-h-10 items-center justify-center rounded-2xl px-4 text-sm font-bold shadow-[0_12px_30px_rgba(50,203,184,.22)] transition duration-300 hover:-translate-y-0.5 ${storyHome ? "bg-[var(--brand-yellow)] text-[var(--brand-navy)] hover:bg-[#ffc264]" : "bg-[var(--brand-turquoise)] text-[var(--brand-navy)]"}`}
+                                    className="inline-flex min-h-10 items-center justify-center rounded-2xl bg-[var(--brand-turquoise)] px-4 text-sm font-bold text-[var(--brand-navy)] shadow-[0_12px_30px_rgba(50,203,184,.22)] transition duration-300 hover:-translate-y-0.5"
                                     to={`${community.href}${community.href.includes("?") ? "&" : "?"}lang=${lang}`}
                                 >
                                     {storyHome ? (lang === "ar" ? "ابدأ الآن" : "START FREE") : community.label[lang]}
                                 </Link>
                             ) : (
                                 <a
-                                    className={`inline-flex min-h-10 items-center justify-center rounded-2xl px-4 text-sm font-bold shadow-[0_12px_30px_rgba(50,203,184,.22)] transition duration-300 hover:-translate-y-0.5 ${storyHome ? "bg-[var(--brand-yellow)] text-[var(--brand-navy)] hover:bg-[#ffc264]" : "bg-[var(--brand-turquoise)] text-[var(--brand-navy)]"}`}
+                                    className="inline-flex min-h-10 items-center justify-center rounded-2xl bg-[var(--brand-turquoise)] px-4 text-sm font-bold text-[var(--brand-navy)] shadow-[0_12px_30px_rgba(50,203,184,.22)] transition duration-300 hover:-translate-y-0.5"
                                     href={community.href}
                                     target={community.target}
                                     rel={
@@ -450,7 +403,7 @@ export function PublicShell({
                             ))}
                     </div>
                     <button
-                        className={`rounded-xl p-2 lg:hidden ${storyHome || themeMode === "dark" ? "text-white" : "text-[var(--theme-ink)]"}`}
+                        className="rounded-xl p-2 text-[var(--theme-ink)] xl:hidden"
                         aria-label="Open menu"
                         aria-expanded={open}
                         onClick={() => setOpen(!open)}
@@ -459,47 +412,23 @@ export function PublicShell({
                     </button>
                 </div>
                 {open && (
-                    <div className={`border-t px-5 pb-5 lg:hidden ${storyHome ? "mx-auto max-w-[1120px] rounded-b-[22px] border-white/10 bg-black/75 backdrop-blur-2xl" : "border-[var(--theme-border)] bg-[var(--theme-surface)]/90 backdrop-blur-2xl"}`}>
+                    <div className="border-t border-[var(--theme-border)] bg-[var(--theme-surface)]/95 px-5 pb-5 backdrop-blur-2xl xl:hidden">
                         <nav className="grid gap-1 pt-3">
                             {displayNav.map(([label, href]) => (
                                 <Link
                                     key={href}
                                     to={`${href}?lang=${lang}`}
                                     onClick={() => setOpen(false)}
-                                    className={`rounded-xl px-4 py-3 font-bold ${storyHome ? "text-white/70 hover:bg-white/10 hover:text-white" : "text-[var(--ink-muted)] hover:bg-[var(--surface-mint)]"}`}
+                                    className="rounded-xl px-4 py-3 font-bold text-[var(--theme-muted)] hover:bg-[var(--surface-mint)] hover:text-[var(--theme-ink)]"
                                 >
                                     {label}
                                 </Link>
                             ))}
                             <div className="mt-2 flex gap-2">
-                                <Button
-                                    variant="outline"
-                                    className={`flex-1 min-h-11 ${storyHome ? "border-white/20 bg-white/10 text-white hover:bg-white/15" : ""}`}
-                                    onClick={switchLanguage}
-                                >
-                                    <Globe2 size={16} />
-                                    {lang === "ar" ? "English" : "العربية"}
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    aria-label={lang === "ar" ? "تبديل الثيم" : "Toggle theme"}
-                                    className={`flex min-h-11 flex-1 ${storyHome ? "border-white/20 bg-white/10 text-white hover:bg-white/15" : ""}`}
-                                    onClick={toggleTheme}
-                                >
-                                    {themeMode === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-                                    {themeMode === "dark" ? (lang === "ar" ? "نهاري" : "Light") : (lang === "ar" ? "ليلي" : "Dark")}
-                                </Button>
-                                <Link
-                                    to={`/contact?lang=${lang}`}
-                                    onClick={() => setOpen(false)}
-                                    className={`flex min-h-11 flex-1 items-center justify-center rounded-2xl px-3 text-sm font-extrabold ${storyHome ? "bg-white text-[var(--brand-navy)]" : "bg-[var(--theme-ink)] text-[var(--theme-page)]"}`}
-                                >
-                                    {lang === "ar" ? "انضم إلينا" : "JOIN US"}
-                                </Link>
                                 {community.enabled &&
                                     (community.href.startsWith("/") ? (
                                         <Link
-                                            className={`flex min-h-11 flex-1 items-center justify-center rounded-2xl px-3 text-sm font-bold text-[var(--brand-navy)] ${storyHome ? "bg-[var(--brand-yellow)]" : "bg-[var(--brand-turquoise)]"}`}
+                                            className="flex min-h-11 flex-1 items-center justify-center rounded-2xl bg-[var(--brand-turquoise)] px-3 text-sm font-bold text-[var(--brand-navy)]"
                                             to={`${community.href}?lang=${lang}`}
                                             onClick={() => setOpen(false)}
                                         >
@@ -507,7 +436,7 @@ export function PublicShell({
                                         </Link>
                                     ) : (
                                         <a
-                                            className={`flex min-h-11 flex-1 items-center justify-center rounded-2xl px-3 text-sm font-bold text-[var(--brand-navy)] ${storyHome ? "bg-[var(--brand-yellow)]" : "bg-[var(--brand-turquoise)]"}`}
+                                            className="flex min-h-11 flex-1 items-center justify-center rounded-2xl bg-[var(--brand-turquoise)] px-3 text-sm font-bold text-[var(--brand-navy)]"
                                             href={community.href}
                                             target={community.target}
                                             rel={
@@ -524,16 +453,21 @@ export function PublicShell({
                     </div>
                 )}
             </header>
-            <main
-                className={`${config.motion.enabled && config.motion.pageTransitions && !storyHome ? "page-transition " : ""}${storyHome ? "" : "pt-[88px]"}`}
+            <main key={location.pathname + lang}
+                className={`${config.motion.enabled && config.motion.preset!=="off" && config.motion.pageTransitions && !storyHome ? "page-transition " : ""}${storyHome ? "" : "pt-[88px]"}`}
             >
+                {apiAvailable === false && (
+                    <div role="status" className="mx-auto mt-3 max-w-7xl rounded-2xl border border-[#f1d48a] bg-[#fff8e7] px-5 py-3 text-sm font-bold text-[#795b13] sm:mx-5 lg:mx-auto">
+                        {lang === "ar" ? "الخدمة غير متاحة حاليًا؛ نعرض الإعدادات الافتراضية المعتمدة. بعض البيانات قد لا تكون متاحة." : "The service is currently unavailable; approved defaults are shown. Some data may be unavailable."}
+                    </div>
+                )}
                 {children}
             </main>
-            <footer ref={footerRef} className="mt-20 overflow-hidden border-t-4 border-black bg-black text-white">
+            <footer ref={footerRef} className="paper-foot bg-black text-white">
                 <div className="mx-auto max-w-[1240px] px-5 py-16 sm:px-8 sm:py-24">
                     <div className="grid gap-14 lg:grid-cols-[1.45fr_1fr_1fr_1fr]">
                         <div>
-                            <Logo inverse lang={lang} />
+                            <Logo inverse lang={lang} /><Socials lang={lang}/>
                             <h2 className="fs-display mt-8 max-w-xl text-[clamp(3.5rem,7vw,7rem)] text-white">
                                 {(lang === "ar" ? "خطوتك القادمة تستحق أن تُروى." : "YOUR NEXT STEP IS WORTH THE SCROLL.").split(" ").map((word, index, words) => <span key={`${word}-${index}`} data-footer-word className="fs-footer-word">{word}{index < words.length - 1 ? "\u00a0" : ""}</span>)}
                             </h2>
@@ -556,20 +490,24 @@ export function PublicShell({
                                 <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/contact?lang=${lang}`}><span>{lang === "ar" ? "تواصل معنا" : "Contact us"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
                                 <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/support?lang=${lang}`}><span>{lang === "ar" ? "الدعم" : "Support"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
                                 <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/admin/login?lang=${lang}`}><span>{lang === "ar" ? "دخول الإدارة" : "Admin login"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
-                                <button className="group flex items-center gap-2 text-start transition hover:text-[var(--brand-turquoise)]" onClick={onFeedback}><span>{lang === "ar" ? "شاركنا رأيك" : "Share feedback"}</span><MessageCircle size={13} className="transition duration-300 group-hover:scale-125" /></button>
+                                {feedbackEnabled && <button className="group flex items-center gap-2 text-start transition hover:text-[var(--brand-turquoise)]" onClick={onFeedback}><span>{lang === "ar" ? "شاركنا رأيك" : "Share feedback"}</span><MessageCircle size={13} className="transition duration-300 group-hover:scale-125" /></button>}
                             </div>
                         </div>
                         <div>
                             <h3 className="fs-kicker mb-5 text-[var(--brand-yellow)]">{lang === "ar" ? "قانوني" : "Legal"}</h3>
                             <div className="grid gap-3 text-sm font-bold text-white/70">
                                 <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/privacy?lang=${lang}`}><span>{lang === "ar" ? "الخصوصية" : "Privacy"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
-                                <a className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" href="mailto:hello@forasak.org"><span>hello@forasak.org</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></a>
+                                <a className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" href="mailto:forasak.eg@gmail.com"><span>forasak.eg@gmail.com</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></a>
                             </div>
                             <div className="mt-8 inline-flex rounded-full border border-[var(--brand-turquoise)] px-4 py-2 text-xs font-extrabold text-[var(--brand-turquoise)]">{lang === "ar" ? "مرّر. تعلّم. تحرّك." : "SCROLL. LEARN. MOVE."}</div>
                         </div>
                     </div>
                 </div>
-                <div className="border-t border-white/15 px-5 py-5 text-center text-xs text-white/50">© {new Date().getFullYear()} Forasak · {lang === "ar" ? "كل خطوة تفتح احتمالًا." : "Every step opens a possibility."}</div>
+                <div className="rights"><Link to={`/copyright?lang=${lang}`}>© {new Date().getFullYear()} Forasak · {lang==="ar"?"حقوق النشر":"Copyright"}</Link> · <span dir="rtl">بناة الجسر ورفقاء السير</span></div>
+                <div className="credit">
+                    <Link to={`/experience?lang=${lang}`}>{lang==="ar"?"عن تجربة التمرير":"Behind the scroll"}</Link>
+                    <a dir="ltr" target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/abdo-al-adawy"><span>{lang==="ar"?"تطوير":"Developed by"}</span> Abdo Al Adawy <ArrowUpRight size={16}/></a>
+                </div>
             </footer>
             {config.communication.widgetEnabled && (
                 <div className="fixed bottom-5 end-5 z-30 flex flex-col items-end gap-3">
@@ -618,7 +556,7 @@ export function PublicShell({
                                     </a>
                                 ),
                             )}
-                            <button
+                            {feedbackEnabled && <button
                                 type="button"
                                 onClick={onFeedback}
                                 className="mt-1 flex w-full items-center rounded-2xl px-3 py-3 text-sm font-bold text-[var(--brand-deep)] transition hover:bg-[var(--surface-mint)]"
@@ -627,7 +565,7 @@ export function PublicShell({
                                     ? "شاركنا رأيك"
                                     : "Share feedback"}
                                 <MessageCircle className="ms-auto" size={15} />
-                            </button>
+                            </button>}
                         </div>
                     )}
                     <button
@@ -667,85 +605,112 @@ export function AdminShell({
     lang: Lang;
 }) {
     const [open, setOpen] = useState(false);
+    const navigate = useNavigate();
+    const location = useLocation();
+    const [dark,setDark]=useState(()=>document.documentElement.dataset.theme==="dark");
+    const [sessionError,setSessionError]=useState(false);
+    const [loggingOut,setLoggingOut]=useState(false);
+    const menuRef=useRef<HTMLButtonElement>(null);
+    const sidebar=useRef<HTMLElement>(null);
+    useEffect(()=>{
+        if(!open) return;
+        const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"){setOpen(false);menuRef.current?.focus()}};
+        sidebar.current?.querySelector<HTMLButtonElement>("button")?.focus();
+        window.addEventListener("keydown",escape);
+        return ()=>window.removeEventListener("keydown",escape);
+    },[open]);
+    const icons=[LayoutDashboard,Users,LibraryBig,Tags,Newspaper,BookOpen,Images,Mail,Star,Inbox,Settings];
+    const toggleTheme=()=>{
+        const next=dark?"light":"dark";
+        document.documentElement.dataset.theme=next;
+        localStorage.setItem("forasak.theme",next);setDark(!dark);
+    };
     useEffect(() => {
-        document.documentElement.lang = "en";
-        document.documentElement.dir = "ltr";
-    }, []);
+        document.documentElement.lang = lang;
+        document.documentElement.dir = isArabic(lang) ? "rtl" : "ltr";
+    }, [lang]);
     const items = [
-        ["Overview", "/admin"],
-        ["Team", "/admin/team"],
-        ["Content", "/admin/content"],
-        ["Categories", "/admin/categories"],
-        ["News", "/admin/news"],
-        ["Stories", "/admin/stories"],
-        ["Media", "/admin/media"],
-        ["Preview", "/admin/preview"],
-        ["Publishing", "/admin/publishing"],
-        ["Subscribers", "/admin/subscribers"],
-        ["Audience", "/admin/audience"],
-        ["Feedback", "/admin/feedback"],
-        ["Inquiries", "/admin/inquiries"],
-        ["Settings", "/admin/settings"],
-        ["Confirmation", "/admin/confirm"],
+        [lang === "ar" ? "نظرة عامة" : "Overview", "/admin"],
+        [lang === "ar" ? "الفريق" : "Team", "/admin/team"],
+        [lang === "ar" ? "المحتوى" : "Content", "/admin/content"],
+        [lang === "ar" ? "التصنيفات" : "Categories", "/admin/categories"],
+        [lang === "ar" ? "الأخبار" : "News", "/admin/news"],
+        [lang === "ar" ? "القصص" : "Stories", "/admin/stories"],
+        [lang === "ar" ? "الوسائط" : "Media", "/admin/media"],
+        [lang === "ar" ? "المشتركون" : "Subscribers", "/admin/subscribers"],
+        [lang === "ar" ? "التقييمات" : "Feedback", "/admin/feedback"],
+        [lang === "ar" ? "الاستفسارات" : "Inquiries", "/admin/inquiries"],
+        [lang === "ar" ? "الإعدادات" : "Settings", "/admin/settings"],
     ];
+    const switchLanguage = () => {
+        const query = new URLSearchParams(window.location.search);
+        query.set("lang", lang === "ar" ? "en" : "ar");
+        navigate(`${routePath()}?${query.toString()}`);
+        setOpen(false);
+    };
+    const logout = async () => {
+        setLoggingOut(true);
+        try { await apiServices.logout(); }
+        catch {setSessionError(true);setLoggingOut(false);return}
+        sessionStorage.removeItem("forasak.admin.authenticated");
+        navigate(`/admin/login?lang=${lang}`,{replace:true});
+    };
     return (
         <div
-            dir="ltr"
-            className="min-h-screen bg-[#f5f8f8] text-[var(--brand-navy)]"
+            dir={isArabic(lang) ? "rtl" : "ltr"}
+            data-admin-shell="true"
+            className="admin-shell min-h-screen text-[var(--brand-navy)]"
         >
             <aside
-                className={`fixed inset-y-0 start-0 z-40 w-64 border-e border-slate-200 bg-white p-5 transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
+                ref={sidebar} id="admin-nav" data-open={open}
+                className="admin-sidebar fixed inset-y-0 start-0 z-40 w-[min(86vw,280px)] overflow-y-auto border-e border-slate-200 p-5 shadow-2xl"
             >
-                <div className="mb-8 flex items-center justify-between">
+                <div className="mb-8 flex items-center gap-3">
                     <Logo compact lang={lang} />
-                    <span className="text-sm font-extrabold">CMS</span>
+                    <span className="text-sm font-extrabold">{lang === "ar" ? "إدارة فرصك" : "Forasak Studio"}</span>
                     <button
-                        className="lg:hidden"
+                        type="button"
+                        className="admin-sidebar-close ms-auto rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[var(--brand-navy)]"
                         onClick={() => setOpen(false)}
-                        aria-label="Close menu"
+                        aria-label={lang === "ar" ? "إغلاق القائمة" : "Close menu"}
                     >
                         <X size={18} />
                     </button>
                 </div>
                 <nav className="grid gap-1">
-                    {items.map(([label, href]) => (
+                    {items.map(([label, href],index) => { const Icon=icons[index]; return (
                         <NavLink
                             key={href}
-                            end={href === "/admin"}
+                            end={href === "/admin"} onClick={()=>setOpen(false)}
                             to={`${href}?lang=${lang}`}
                             className={({ isActive }) =>
                                 `rounded-xl px-3 py-3 text-sm font-bold transition ${isActive ? "bg-[var(--brand-navy)] text-white" : "text-slate-500 hover:bg-[var(--surface-mint)] hover:text-[var(--brand-navy)]"}`
                             }
                         >
-                            {label}
+                            <Icon size={18}/> {label}
                         </NavLink>
-                    ))}
+                    )})}
                 </nav>
-                <div className="mt-8 rounded-2xl bg-[var(--surface-mint)] p-4 text-xs leading-6 text-slate-600">
-                    Runtime configuration API enabled
-                    <br />
-                    Development data adapter for content modules
-                </div>
+                <Link className="visit-site" to={`/?lang=${lang}`} target="_blank" rel="noreferrer"><ExternalLink size={16}/>{lang==="ar"?"عرض الموقع":"View website"}</Link>
             </aside>
-            <div className="lg:ps-64">
-                <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-slate-200 bg-white/90 px-5 backdrop-blur">
+            {open && <button type="button" className="admin-overlay fixed inset-0 z-30 bg-[var(--brand-navy)]/40" aria-label={lang === "ar" ? "إغلاق القائمة" : "Close navigation"} onClick={() => setOpen(false)} />}
+            <div className="admin-main">
+                <header className="admin-header sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-slate-200 px-5 backdrop-blur">
                     <button
-                        className="rounded-xl p-2 lg:hidden"
+                        type="button"
+                        ref={menuRef} aria-expanded={open} aria-controls="admin-nav" className="admin-menu-button rounded-xl p-2 text-[var(--brand-navy)] hover:bg-slate-100"
                         onClick={() => setOpen(true)}
-                        aria-label="Open admin menu"
+                        aria-label={lang === "ar" ? "فتح قائمة الإدارة" : "Open admin menu"}
                     >
                         <Menu />
                     </button>
+                    <strong className="admin-crumb">{items.slice().reverse().find(([,url])=>location.pathname===url||location.pathname.startsWith(url+"/"))?.[0]}</strong>
                     <div className="ms-auto flex items-center gap-3">
-                        <span className="text-sm font-bold text-slate-500">
-                            {lang === "ar" ? "لوحة الإدارة" : "Forasak Admin"}
-                        </span>
-                        <span className="grid size-9 place-items-center rounded-full bg-[var(--brand-yellow)] font-extrabold">
-                            A
-                        </span>
+                        <Switches lang={lang} dark={dark} theme={toggleTheme} language={switchLanguage}/>
+                        <button disabled={loggingOut} type="button" onClick={()=>void logout()} className="exit-admin" aria-label={lang==="ar"?"تسجيل الخروج":"Sign out"}><LogOut size={17}/><span>{lang==="ar"?"تسجيل الخروج":"Sign out"}</span></button>
                     </div>
                 </header>
-                <main className="p-5 sm:p-8">{children}</main>
+                <main className="admin-content mx-auto w-full max-w-[1480px] p-5 sm:p-8">{sessionError && <p role="alert">{lang==="ar"?"تعذر إنهاء الجلسة. أعد المحاولة.":"Sign out failed. Try again."}</p>}{children}</main>
             </div>
         </div>
     );
@@ -762,7 +727,7 @@ export function AdminHeader({
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
                 <p className="mb-2 text-xs font-extrabold uppercase tracking-[.2em] text-[var(--brand-deep)]">
-                    Forasak administration
+                    {useLang()==="ar"?"مساحة الإدارة":"Forasak Studio"}
                 </p>
                 <h1 className="text-3xl font-extrabold">{title}</h1>
             </div>
