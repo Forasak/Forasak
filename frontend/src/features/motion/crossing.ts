@@ -5,27 +5,40 @@ export function crossing(
   root: HTMLElement,
   gsap: Gsap,
   jump: (y: number) => void,
+  parallax = true,
 ) {
   const section = root.querySelector<HTMLElement>(".crossing")!;
   const media = gsap.matchMedia();
   media.add(
-    "(min-width: 951px) and (min-height: 430px), (max-width:950px) and (min-height:690px)",
+    "(min-width: 740px) and (min-height: 365px), (max-width: 739px) and (min-height: 560px)",
     () => {
       const slides = Array.from(
         section.querySelectorAll<HTMLElement>("article"),
       );
       const buttons = Array.from(section.querySelectorAll("button"));
+      const counter = section.querySelector<HTMLElement>(".chapter-label span")!;
+      const last = slides.length - 1;
       const signal = new AbortController();
       section.classList.add("is-crossing");
       let current = -1;
       const activate = (i: number) => {
         if (current === i) return;
         current = i;
+        counter.textContent = `/ 0${i + 1} — 04`;
+        slides.forEach((slide, index) => slide.toggleAttribute("data-active", i === index));
         buttons.forEach((button, index) => {
           if (i === index) button.setAttribute("aria-current", "step");
           else button.removeAttribute("aria-current");
         });
       };
+      gsap.set(section, {
+        scrollTrigger: {
+          trigger: section,
+          start: "top 58%",
+          end: "bottom top",
+          toggleClass: "printing",
+        },
+      });
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
@@ -33,13 +46,13 @@ export function crossing(
           start: "top top",
           end: "bottom bottom",
           scrub: true,
-          onUpdate: (self) => activate(Math.round(self.progress * 3)),
+          onUpdate: (self) => activate(Math.round(self.progress * last)),
+          onRefresh: (self) => activate(Math.round(self.progress * last)),
         },
       });
-      activate(0);
-      gsap.set(slides.slice(1), { autoAlpha: 0, y: 16 });
+      activate(Math.round((tl.scrollTrigger?.progress ?? 0) * last));
       const spans = section.querySelectorAll(".bridge-span");
-      tl.to(".flight-paper", { x: 900, duration: 3 }, 0)
+      if (parallax) tl.to(".flight-paper", { x: 900, duration: 3 }, 0)
         .to(
           ".flight-paper",
           { y: -92, duration: 0.5, yoyo: true, repeat: 5, ease: "sine.inOut" },
@@ -58,26 +71,23 @@ export function crossing(
         );
       slides.forEach((slide, i) => {
         if (i) {
-          tl.to(slides[i - 1], { y: -16, duration: 0.16 }, i - 0.66)
-            .set(slides[i - 1], { autoAlpha: 0 }, i - 0.5)
-            .set(slide, { autoAlpha: 1 }, i - 0.5)
-            .to(slide, { y: 0, duration: 0.16 }, i - 0.5)
-            .from(
-              spans[i],
-              { y: 175, autoAlpha: 0, duration: 0.62, ease: "power2.out" },
-              i - 0.8,
-            );
+          tl.fromTo(
+            spans[i],
+            { y: 150, autoAlpha: 0 },
+            { y: 0, autoAlpha: 1, duration: 0.7, ease: "power2.out" },
+            i - 0.84,
+          );
         }
         buttons[i].addEventListener(
           "click",
           () => {
             const st = tl.scrollTrigger!;
-            jump(st.start + ((st.end - st.start) * i) / 3);
+            jump(st.start + ((st.end - st.start) * i) / last);
           },
           { signal: signal.signal },
         );
       });
-      if (window.matchMedia("(hover: hover) and (pointer:fine)").matches) {
+      if (parallax && window.matchMedia("(hover: hover) and (pointer:fine)").matches) {
         const print = section.querySelector<HTMLElement>(".bridge-print")!;
         const tiltX = gsap.quickTo(print, "rotationX", {
           duration: 0.45,
@@ -108,7 +118,9 @@ export function crossing(
       }
       return () => {
         signal.abort();
-        section.classList.remove("is-crossing");
+        section.classList.remove("is-crossing", "printing");
+        counter.textContent = "/ 01 — 04";
+        slides.forEach((slide) => slide.removeAttribute("data-active"));
         buttons.forEach((b) => b.removeAttribute("aria-current"));
       };
     },

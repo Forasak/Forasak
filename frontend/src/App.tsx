@@ -1,4 +1,4 @@
-import { routePath, root } from "./hosting";
+import { routePath, root, preview } from "./hosting";
 import {Discovery} from "./features/Discovery";
 import {ScrollPosition} from "./features/motion/ScrollPosition";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -36,6 +36,7 @@ function AdminLogin({ lang, onAuthenticated }: { lang: "ar" | "en"; onAuthentica
             <form
                 onSubmit={async (event) => {
                     event.preventDefault();
+                    if (preview) return;
                     const form = new FormData(event.currentTarget);
                     setBusy(true); setError("");
                     try { await apiServices.login(String(form.get("email")), String(form.get("password"))); sessionStorage.setItem("forasak.admin.authenticated", "1"); onAuthenticated(); navigate(`/admin?lang=${lang}`); }
@@ -49,6 +50,9 @@ function AdminLogin({ lang, onAuthenticated }: { lang: "ar" | "en"; onAuthentica
                     {lang === "ar" ? "إدارة فرصك" : "Forasak administration"}
                 </p>
                 <h1 className="mt-4 text-3xl font-extrabold">{lang === "ar" ? "مرحبًا بعودتك" : "Welcome back"}</h1>
+                {preview ? <p role="status" className="mt-4 leading-7 text-slate-700">
+                    {lang === "ar" ? "هذه نسخة للعرض فقط. تسجيل دخول الإدارة متاح عند ربط الموقع بالخادم." : "This is a read-only preview. Admin sign-in requires a connected server."}
+                </p> : <>
                 <p className="mt-3 leading-7 text-slate-500">
                     {lang === "ar" ? "سجّل الدخول باستخدام حساب الإدارة المهيأ على الخادم." : "Sign in with the administrator account configured on the server."}
                 </p>
@@ -66,6 +70,10 @@ function AdminLogin({ lang, onAuthenticated }: { lang: "ar" | "en"; onAuthentica
                 <Button type="submit" disabled={busy} className="mt-6 w-full">
                     {busy ? (lang === "ar" ? "جار تسجيل الدخول…" : "Signing in…") : (lang === "ar" ? "تسجيل الدخول" : "Sign in")} <ArrowLeft size={17} />
                 </Button>
+                </>}
+                <Link className="mt-5 flex min-h-11 items-center justify-center gap-2 font-bold text-[var(--brand-deep)]" to={`/?lang=${lang}`}>
+                    {lang === "ar" ? "العودة للرئيسية" : "Back to home"}
+                </Link>
             </form>
         </div>
     );
@@ -90,7 +98,9 @@ function SubscribeModal({
             }
             onClose={onClose}
         >
-            {sent ? (
+            {preview ? <p role="status">{lang === "ar" ? "الاشتراك غير متاح في نسخة العرض. يمكنك تصفّح المحتوى الآن." : "Subscriptions are unavailable in this preview. You can still explore the content."}
+                <Link className="mt-4 block font-bold underline" to={`/content?lang=${lang}`} onClick={onClose}>{lang === "ar" ? "تصفّح المحتوى" : "Browse content"}</Link>
+            </p> : sent ? (
                 <div className="py-8 text-center">
                     <CheckCircle2
                         className="mx-auto text-[var(--brand-deep)]"
@@ -280,7 +290,7 @@ function AppRouter() {
         return ()=>{current=false;window.removeEventListener("forasak:expired",expired)};
     }, [protectedPage]);
     useEffect(() => {
-        if (isAdmin || modal || location.pathname==="/privacy") return;
+        if (preview || isAdmin || modal || location.pathname==="/privacy") return;
         const suppression = Number(localStorage.getItem("forasak.subscription.dismissedUntil") ?? 0);
         if (localStorage.getItem("forasak.subscription.subscribed")==="1" || suppression > Date.now() || sessionStorage.getItem("forasak.subscription.prompted") === "1") return;
         const prompt = () => {

@@ -82,3 +82,47 @@ test("server discovery is bilingual and private pages are not indexed", async ({
   );
   expect((await request.get("/team/does-not-exist-12345")).status()).toBe(404);
 });
+
+test("bridge builds in both directions on short laptop screens", async ({page}) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem("forasak.subscription.prompted", "1");
+    localStorage.setItem("forasak.cookie-consent", "rejected");
+  });
+  await page.setViewportSize({width: 1357, height: 562});
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/?lang=ar");
+  const bridge = page.locator(".is-crossing");
+  await expect(bridge).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  for (const step of [0, 1, 2, 3, 1]) {
+    await bridge.evaluate((section, index) => {
+      const start = section.getBoundingClientRect().top + scrollY;
+      const distance = section.clientHeight - innerHeight;
+      scrollTo(0, start + distance * index / 3 + 1);
+    }, step);
+    await expect(bridge.locator("article").nth(step)).toBeVisible();
+    await expect(bridge.locator(".bridge-span:visible")).toHaveCount(step + 1);
+  }
+});
+
+test("idle rotation accelerates and one click beats wheel inertia", async ({page}) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem("forasak.subscription.prompted", "1");
+    localStorage.setItem("forasak.cookie-consent", "rejected");
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/?lang=en");
+  await expect(page.locator(".is-crossing")).toBeVisible();
+  const wheel = page.locator(".sun-spokes");
+  await wheel.evaluate(e => e.scrollIntoView({block: "center"}));
+  const rate = () => wheel.evaluate(e => e.getAnimations()[0]?.playbackRate);
+  await expect.poll(rate).toBe(1);
+  const top = page.getByRole("button", { name: "Back to top" });
+  await top.hover();
+  await page.mouse.wheel(0, 420);
+  await expect.poll(rate).toBeGreaterThan(1.1);
+  await top.click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect.poll(rate).toBe(1);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});

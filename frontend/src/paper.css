@@ -11,9 +11,9 @@
 .brand-window {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 44px;
-  background: #32cbb8;
+  width: 56px;
+  height: 50px;
+  background: transparent;
   overflow: hidden;
   border-radius: 12px;
 }
@@ -21,7 +21,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.2);
 }
 .switches,
 .switches button,
@@ -93,9 +92,6 @@
   .glass-nav {
     padding-inline: 10px;
     height: 59px;
-  }
-  .glass-nav > a > span:last-child {
-    display: none;
   }
   .switches {
     gap: 9px;
@@ -172,13 +168,12 @@ html[dir="rtl"] .fs-display {
   letter-spacing: normal;
 }
 html[dir="ltr"] .fs-display {
-  font-family: Impact, Anton, sans-serif;
+  font-family: Anton, Impact, sans-serif;
   font-weight: 400;
   line-height: 1.08;
   letter-spacing: -0.022em;
 }
-.fs-landing :is(h2, h3),
-.paper-foot h2 {
+.fs-landing :is(h2, h3) {
   overflow-wrap: anywhere;
   font-size: clamp(2.45rem, 6.1vw, 6.6rem);
 }
@@ -208,7 +203,7 @@ html[dir="ltr"] .fs-display {
 }
 html[dir="ltr"] [data-fs-hero] h1 {
   font-size: 15.6cqw;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 @media (min-width: 1024px) {
   [data-fs-hero] > .grid {
@@ -326,9 +321,9 @@ html[dir="ltr"] [data-fs-hero] h1 {
 html[data-theme="dark"] .theme-page {
   --stock: #0d1827;
 }
-.problem,
-.paper-foot {
-  --sheet: #000;
+.navy-sheet {
+  background-color: var(--brand-navy);
+  --sheet: var(--brand-navy);
 }
 .fs-paper-cut,
 .questions-section {
@@ -340,9 +335,6 @@ html[data-theme="dark"] .theme-page {
 [data-fs-cta] {
   --sheet: var(--brand-turquoise);
 }
-.fs-landing > section.bg-black {
-  --sheet: #000;
-}
 :is(
   .problem,
   .paper-foot,
@@ -350,7 +342,7 @@ html[data-theme="dark"] .theme-page {
   .questions-section,
   [data-fs-how],
   [data-fs-cta],
-  .fs-landing > section.bg-black
+  .fs-landing > section.navy-sheet
 )::before,
 :is(
   .problem,
@@ -359,7 +351,7 @@ html[data-theme="dark"] .theme-page {
   .questions-section,
   [data-fs-how],
   [data-fs-cta],
-  .fs-landing > section.bg-black
+  .fs-landing > section.navy-sheet
 )::after {
   content: "";
   position: absolute;
@@ -378,7 +370,7 @@ html[data-theme="dark"] .theme-page {
   .questions-section,
   [data-fs-how],
   [data-fs-cta],
-  .fs-landing > section.bg-black
+  .fs-landing > section.navy-sheet
 )::before {
   background: #fff;
   top: calc(-4px - var(--edge));
@@ -521,12 +513,9 @@ html[data-theme="dark"] .theme-page {
   height: 62px;
 }
 .paper-foot .brand-window img {
-  width: 105px;
+  width: 136px;
   height: 62px;
   object-fit: cover;
-}
-.paper-foot h2 {
-  font-size: clamp(2.1rem, 4vw, 4rem);
 }
 .paper-foot .grid > * {
   min-width: 0;
@@ -536,8 +525,10 @@ html[data-theme="dark"] .theme-page {
   padding: 16px 8px 40px;
 }
 .rights a {
-  text-decoration: underline;
-  text-underline-offset: 5px;
+  text-decoration: none;
+}
+.rights a:is(:hover, :focus-visible) {
+  color: var(--brand-turquoise);
 }
 .rights span {
   font-size: 1.25rem;
@@ -829,9 +820,6 @@ html[dir="ltr"] [data-fs-hero] > div:nth-child(3) {
   .paper-foot .grid.gap-14 > div:first-child,
   .paper-foot .grid.gap-14 > div:last-child {
     grid-column: 1/-1;
-  }
-  .paper-foot h2 {
-    margin-top: 18px;
   }
 }
 .video-poster {
@@ -1234,26 +1222,6 @@ html[data-motion-preset="off"] :is(.theme-page, .admin-shell) * {
   animation: none !important;
   transition: none !important;
 }
-.verb-strip {
-  position: relative;
-  overflow: hidden;
-  padding: 1rem 0 calc(var(--edge) + 1rem);
-  background: #f4af42;
-  color: #1b263b;
-  direction: ltr;
-}
-.verb-strip > div {
-  display: flex;
-  width: max-content;
-  font: 900 clamp(32px, 5vw, 86px)/1.55 var(--font-arabic);
-}
-.verb-strip span {
-  padding-inline-end: 0.35em;
-  white-space: nowrap;
-}
-.verb-strip:lang(ar) span {
-  direction: rtl;
-}
 .questions {
   perspective: 950px;
 }
@@ -1403,16 +1371,36 @@ html[data-motion-preset="off"] :is(.theme-page, .admin-shell) * {
   color: #ffca70;
   cursor: pointer;
 }
-
-/* Individual transforms keep the idle loop independent of scroll scrubbing. */
-@media (prefers-reduced-motion: no-preference) {
-  .journey-mark[data-loop="true"] .sun-spokes {
-    transform-origin: 120px 120px;
-    animation: turn-rays 16s linear infinite;
-  }
-  .verb-strip[data-loop="true"] > div {
-    animation: travel-line 14s linear infinite;
-  }
+.journey-mark .sun-spokes {
+  transform-origin: 120px 120px;
 }
-@keyframes turn-rays { to { transform: rotate(1turn); } }
-@keyframes travel-line { to { translate: -16.6666666667% 0; } }
+
+/* Shared by the external invite and the missing-invite dialog trigger. */
+.theme-page > header .community-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0.45rem 1.15rem;
+  border-radius: 16px;
+  background: var(--brand-turquoise);
+  color: #10263b;
+  font-size: .9rem;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: 0 6px 18px #118d8026, inset 0 1px 0 #ffffff45;
+  transition: transform .24s ease, box-shadow .24s ease;
+  cursor: pointer;
+}
+.theme-page > header .community-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 20px #118d803d;
+}
+.theme-page > header .community-button:active { transform: translateY(0); }
+.theme-page > header .community-button:focus-visible {
+  outline: 3px solid var(--theme-ink);
+  outline-offset: 3px;
+}
+header nav .community-button { width: 100%; }

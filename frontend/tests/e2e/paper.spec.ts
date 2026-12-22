@@ -49,6 +49,7 @@ for (const width of [390, 1366]) {
     await page.locator(".switches button").first().click();
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     await expect(page.locator("main h1")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => true));
     const collision = await page.locator("main h1 span").evaluate((el) => {
       const title = el.getBoundingClientRect();
       const copy = document
@@ -156,3 +157,22 @@ test("failed collection loads can be retried without navigating", async ({
     "Nothing has been published",
   );
 });
+
+for (const [width, lang] of [[390, "ar"], [1366, "en"]] as const) {
+  test(`community header and journey controls at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/?lang=" + lang);
+    const header = page.locator("header").first();
+    await expect(header.locator(".brand-window img")).toBeVisible();
+    await expect(header.locator(".glass-nav > a")).toHaveText("");
+    if (width < 640) await header.getByLabel("Open menu").click();
+    await expect(header.getByText(lang === "ar" ? "انضم للمجتمع" : "Join the community", { exact: true }).last()).toBeVisible();
+    if (width < 640) await header.getByLabel("Open menu").click();
+    await expect(page.locator(".verb-strip, footer h2")).toHaveCount(0);
+    await page.getByRole("button", { name: lang === "ar" ? "اكتشف الخطوات" : "Explore the steps" }).click();
+    await expect(page.locator("#journey-steps")).toBeInViewport();
+    await page.getByRole("button", { name: lang === "ar" ? "العودة لأعلى الصفحة" : "Back to top" }).click();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  });
+}

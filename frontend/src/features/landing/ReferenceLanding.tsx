@@ -1,3 +1,4 @@
+import { scrollPage } from "../motion/scrollPage";
 import { root as siteRoot } from "../../hosting";
 import {Bridge} from "./Bridge";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -6,8 +7,7 @@ import {
     ArrowUpRight,
     Check,
     ChevronDown,
-    Play,
-    Sparkles,
+    ArrowDown,
     Compass,
     Map,
     Hourglass,
@@ -186,6 +186,7 @@ export function ReferenceLanding({
         config.motion.enabled,
         config.motion.preset,
         config.motion.parallax,
+        config.motion.decorativeMotion,
         config.motion.scrollReveal,
         lang,
         reducedMotion,
@@ -291,14 +292,7 @@ export function ReferenceLanding({
                                     const target =
                                         document.getElementById("fs-problem");
                                     if (!target) return;
-                                    window.scrollTo({
-                                        top:
-                                            target.getBoundingClientRect().top +
-                                            window.scrollY,
-                                        behavior: reducedMotion
-                                            ? "auto"
-                                            : "smooth",
-                                    });
+                                    scrollPage(target.getBoundingClientRect().top + window.scrollY, reducedMotion);
                                 }}
                             >
                                 {lang === "ar"
@@ -326,7 +320,7 @@ export function ReferenceLanding({
             <section
                 id="fs-problem"
                 data-fs-problem
-                className="problem bg-black text-white"
+                className="problem navy-sheet text-white"
             >
                 <div dir="ltr" className="stage">
                     <div
@@ -442,18 +436,14 @@ export function ReferenceLanding({
                             }
                         />
                     </h2>
-                    <div className="mx-auto mt-12 flex max-w-xl items-center justify-center gap-3 text-[var(--brand-deep)]">
-                        <Sparkles size={26} />
-                        <ScrollWords
-                            className="font-bold"
-                            text={
-                                lang === "ar"
-                                    ? "مرّر لتكتشف الطريق"
-                                    : "SCROLL TO DISCOVER THE WAY"
-                            }
-                        />
-                        <Sparkles size={26} />
-                    </div>
+                    <button type="button" className="mt-8 inline-flex min-h-12 items-center gap-3 rounded-full border-2 px-6 font-bold text-[var(--brand-deep)]"
+                        onClick={() => {
+                            const bridge = document.getElementById("journey-steps");
+                            bridge?.focus({preventScroll: true});
+                            if (bridge) scrollPage(bridge.getBoundingClientRect().top + window.scrollY, reducedMotion);
+                        }}>
+                        {lang === "ar" ? "اكتشف الخطوات" : "Explore the steps"} <ArrowDown aria-hidden="true" />
+                    </button>
                 </div>
             </section>
 
@@ -518,7 +508,7 @@ export function ReferenceLanding({
                                 className="fs-how-card"
                             >
                                 <div className="page-stack">
-                                    <div className="overflow-hidden rounded-[26px] bg-black">
+                                    <div className="overflow-hidden rounded-[26px] navy-sheet">
                                         <img
                                             loading="lazy"
                                             decoding="async"
@@ -548,8 +538,7 @@ export function ReferenceLanding({
                 </div>
             </section>
 
-            <div data-loop={config.motion.enabled && config.motion.decorativeMotion && config.motion.preset !== "off"} className="verb-strip" aria-hidden="true"><div dir="ltr">{[0,1,2,3,4,5].map(i=><span key={i}>{lang==="ar"?"افهم نفسك ✳ ابحث ✳ قدّم ✳ تميّز ✳":"DISCOVER ✳ SEARCH ✳ APPLY ✳ GROW ✳"}</span>)}</div></div>
-            <section className="bg-black px-6 py-28 text-white sm:px-10 sm:py-40">
+            <section className="navy-sheet px-6 py-28 text-white sm:px-10 sm:py-40">
                 <div className="mx-auto max-w-[1240px]">
                     <div className="flex flex-wrap gap-3">
                         {[
@@ -715,12 +704,6 @@ export function ReferenceLanding({
                             : "SUBSCRIBE TO THE NEWSLETTER"}{" "}
                         <ArrowLeft size={18} />
                     </Button>
-                    <div className="relative mt-8 flex items-center justify-center gap-2 text-sm font-bold">
-                        <Play size={15} fill="currentColor" />
-                        {lang === "ar"
-                            ? "مرّر، تعلّم، وتحرّك"
-                            : "SCROLL, LEARN, MOVE"}
-                    </div>
                 </div>
             </section>
         </div>

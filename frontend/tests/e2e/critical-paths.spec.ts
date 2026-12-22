@@ -321,7 +321,6 @@ test.describe("authenticated critical paths", () => {
       const originalPrimary = original.theme.primary as string;
       const originalEnglishFont = original.typography.english as string;
       const originalMotionPreset = original.motion.preset as string;
-      const originalCommunityHref = original.navigation.community.href as string;
       const originalWidgetLabel = original.communication.widgetLabel.en as string;
       const originalNavigationItems = original.navigation.items?.length ? original.navigation.items : [{ id: "about", label: { ar: "عن فرصك", en: "About" }, href: "/about", visible: true, order: 2 }];
       const originalFirstNavLabel = originalNavigationItems[0].label.en as string;
@@ -338,7 +337,7 @@ test.describe("authenticated critical paths", () => {
       draft.theme.primary = originalPrimary.toLowerCase() === "#32cbb8" ? "#2a9d8f" : "#32cbb8";
       draft.typography.english = originalEnglishFont === "Manrope" ? "Cairo" : "Manrope";
       draft.motion.preset = originalMotionPreset === "balanced" ? "minimal" : "balanced";
-      draft.navigation.community.href = originalCommunityHref === "/contact" ? "/support" : "/contact";
+      draft.navigation.community.href = "https://chat.whatsapp.com/TestInviteOnly";
       draft.navigation.items = originalNavigationItems.map((item: any, index: number) => index === 0 ? { ...item, label: { ...item.label, en: item.label.en === "Home" ? "Start" : "Home" } } : item);
       draft.communication.widgetEnabled = false;
       const csrf = await adminPage.evaluate(async () => (await (await fetch("/api/v1/auth/csrf", { credentials: "include" })).json() as { token: string }).token);
@@ -364,7 +363,7 @@ test.describe("authenticated critical paths", () => {
       await expect.poll(() => publicPage.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--font-english"))).toContain(draft.typography.english);
       await expect.poll(() => publicPage.evaluate(() => document.documentElement.dataset.motionPreset)).toBe(draft.motion.preset);
       await expect(publicPage.getByRole("link", { name: draft.navigation.items[0].label.en, exact: true }).first()).toBeVisible();
-      await expect(publicPage.getByRole("link", { name: "START FREE", exact: true }).first()).toHaveAttribute("href", /\/support/);
+      await expect(publicPage.getByRole("link", { name: "Join the community", exact: true }).first()).toHaveAttribute("href", draft.navigation.community.href);
       await expect(publicPage.getByRole("button", { name: originalWidgetLabel })).toHaveCount(0);
 
       const current = await publicPage.evaluate(async () => await (await fetch("/api/v1/site-config", { cache: "no-store" })).json());

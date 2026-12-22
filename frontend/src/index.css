@@ -395,7 +395,6 @@ html[data-theme="dark"] .theme-page main .contrast-surface [class*="text-[var(--
 }
 .fs-modal-backdrop { animation: modal-backdrop-in 220ms ease-out both; }
 .fs-modal-panel { animation: modal-pop-in 420ms cubic-bezier(.2,.85,.25,1.15) both; }
-.fs-footer-word { display: inline-block; will-change: transform, opacity; }
 
 [data-motion-preset="off"] .motion-orb,
 [data-motion-preset="minimal"] .motion-orb,

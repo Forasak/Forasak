@@ -79,6 +79,14 @@ const toStory = (item: any): StoryItem => ({ id: item.slug, title: localized(ite
 
 export const apiServices = {
   async listContent(filter?: string, query?: string): Promise<ContentItem[]> {
+    if (preview) {
+      const { content } = await import("./previewCatalogue");
+      const search = query?.trim().toLowerCase();
+      return content.filter(item =>
+        (!filter || filter === "all" || item.type === filter) &&
+        (!search || [...item.title, ...item.summary].some(text => text.toLowerCase().includes(search)))
+      );
+    }
     const params=new URLSearchParams({pageSize:"50"});
     if(filter && filter!=="all") params.set("type",filter);
     if(query) params.set("q",query);
@@ -90,13 +98,13 @@ export const apiServices = {
       if(!data.items.length || !(result.length<data.total)) return result;
     }
   },
-  async getContent(id: string): Promise<ContentItem | undefined> { try { return toContent(await request(`/content/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
-  async listTeam(): Promise<TeamMember[]> { return (await request<any[]>("/team")).map(toTeam); },
-  async getTeam(id: string): Promise<TeamMember | undefined> { try { return toTeam(await request(`/team/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
-  async listNews(): Promise<NewsItem[]> { return (await request<any[]>("/news")).map(toNews); },
-  async getNews(id: string): Promise<NewsItem | undefined> { try { return toNews(await request(`/news/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
-  async listStories(): Promise<StoryItem[]> { return (await request<any[]>("/stories")).map(toStory); },
-  async getStory(id: string): Promise<StoryItem | undefined> { try { return toStory(await request(`/stories/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
+  async getContent(id: string): Promise<ContentItem | undefined> { if (preview) return (await import("./previewCatalogue")).content.find(item => item.id === id); try { return toContent(await request(`/content/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
+  async listTeam(): Promise<TeamMember[]> { if (preview) return (await import("./previewCatalogue")).team; return (await request<any[]>("/team")).map(toTeam); },
+  async getTeam(id: string): Promise<TeamMember | undefined> { if (preview) return (await import("./previewCatalogue")).team.find(item => item.id === id); try { return toTeam(await request(`/team/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
+  async listNews(): Promise<NewsItem[]> { if (preview) return []; return (await request<any[]>("/news")).map(toNews); },
+  async getNews(id: string): Promise<NewsItem | undefined> { if (preview) return undefined; try { return toNews(await request(`/news/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
+  async listStories(): Promise<StoryItem[]> { if (preview) return []; return (await request<any[]>("/stories")).map(toStory); },
+  async getStory(id: string): Promise<StoryItem | undefined> { if (preview) return undefined; try { return toStory(await request(`/stories/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
   async subscribe(email: string, consent = true, demographics?: { ageRange?: string; studyStatus?: string; discoverySource?: string }): Promise<void> { await request("/subscriptions", { method: "POST", body: JSON.stringify({ email, consent, ...demographics }) }); },
   async unsubscribe(email: string): Promise<void> { await request("/subscriptions/unsubscribe", { method: "POST", body: JSON.stringify({ email }) }); },
   async submitFeedback(rating: 1 | 2 | 3 | 4 | 5, comment?: string, name?: string): Promise<void> { await request("/feedback", { method: "POST", body: JSON.stringify({ rating, comment, name }) }); },

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import "./bridge.css";
 
+import { ScrollWords } from "../motion/ScrollWords";
 import { chapters } from "../../journey.json";
 
 function Riverside() {
@@ -203,7 +204,7 @@ export function Bridge({ lang }: { lang: Lang }) {
     const ar = lang === "ar";
     return (
         <section
-            className="crossing"
+            id="journey-steps" tabIndex={-1} className="crossing"
             aria-label={ar ? "جسر فرصك" : "Forasak bridge"}
         >
             <div className="crossing-stage">
@@ -219,8 +220,8 @@ export function Bridge({ lang }: { lang: Lang }) {
                     >
                         {chapters.map((step) => (
                             <article key={step[0]}>
-                                <h3>{step[ar ? 0 : 1]}</h3>
-                                <p>{step[ar ? 2 : 3]}</p>
+                                <h3><ScrollWords text={step[ar ? 0 : 1]} /></h3>
+                                <p><ScrollWords text={step[ar ? 2 : 3]} /></p>
                             </article>
                         ))}
                     </div>

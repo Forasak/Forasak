@@ -1,10 +1,10 @@
+import { scrollPage } from "./features/motion/scrollPage";
 import { root, routePath, apiOrigin } from "./hosting";
 import {useNavigationVisibility} from "./features/motion/useNavigationVisibility";
 import { LayoutDashboard, Users, LibraryBig, Tags, Newspaper, BookOpen, Images, Mail, Star, Inbox, Settings, LogOut, ExternalLink } from "lucide-react";
 import { Switches, Socials } from "./features/BrandControls";
 import {
     useEffect,
-    useLayoutEffect,
     useRef,
     useState,
     type ButtonHTMLAttributes,
@@ -12,6 +12,7 @@ import {
 } from "react";
 import {
     ArrowLeft,
+    ArrowUp,
     ArrowRight,
     ArrowUpRight,
     Check,
@@ -28,7 +29,6 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import type { Lang, Localized } from "./types";
 import { useSiteConfig } from "./config/ConfigProvider";
 import { apiServices } from "./services";
-import { loadGsap } from "./features/motion/gsapRuntime";
 
 export const pick = (value: Localized, lang: Lang) =>
     value[lang === "ar" ? 0 : 1];
@@ -91,37 +91,22 @@ export function Button({
     );
 }
 
-export function Logo({
-    compact = false,
-    inverse = false,
-    lang = "ar",
-}: {
-    compact?: boolean;
-    inverse?: boolean;
-    lang?: Lang;
-}) {
+export function Logo({ lang = "ar" }: { lang?: Lang }) {
     const { config } = useSiteConfig();
     return (
         <Link
             to={`/?lang=${lang}`}
-            aria-label={`${config.branding.websiteName[lang]} home`}
+            aria-label={`${config.branding.websiteName[lang]} ${lang === "ar" ? "الرئيسية" : "home"}`}
             className="group inline-flex items-center gap-3"
         >
             <span
                 className="brand-window">
                 <img
                     src={mediaSrc(config.branding.logoUrl,"logo.webp")}
-                    alt={compact ? config.branding.websiteName["en"] : ""}
+                    alt={config.branding.websiteName[lang]}
                     className="size-full object-cover"
                 />
             </span>
-            {!compact && (
-                <span
-                    className={`text-xl font-extrabold tracking-tight ${inverse ? "text-white" : "text-[var(--brand-navy)]"}`}
-                >
-                    {config.branding.websiteName[lang]}
-                </span>
-            )}
         </Link>
     );
 }
@@ -288,7 +273,7 @@ export function PublicShell({
     const [cookieChoice, setCookieChoice] = useState<string | null>(null);
     const [themeMode, setThemeMode] = useState<"light" | "dark">(() => document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     const [navScrolled, setNavScrolled] = useState(false);
-    const footerRef = useRef<HTMLElement>(null);
+    const [showInviteInfo, setShowInviteInfo] = useState(false);
     const location = useLocation();
     const navigate = useNavigate();
     const { config, apiAvailable } = useSiteConfig();
@@ -299,9 +284,26 @@ export function PublicShell({
         .map((item) => [item.label[lang], item.href] as const);
     const displayNav = nav;
     const community = config.navigation.community;
-    const channels = config.communication.channels.filter(
+    const enabledChannels = config.communication.channels.filter(
         (channel) => channel.enabled && channel.href.trim(),
     );
+    const invite = [
+        community.href,
+        enabledChannels.find(c => c.id === "community")?.href,
+        enabledChannels.find(c => c.id === "whatsapp")?.href,
+        import.meta.env.VITE_WHATSAPP_COMMUNITY_URL,
+    ].find(url => typeof url === "string" && /^https:\/\/chat\.whatsapp\.com\/[a-z0-9_-]+(?:\?[^\s]*)?$/i.test(url));
+    const channels = enabledChannels.flatMap(channel => channel.id !== "community"
+        ? [channel] : invite ? [{...channel, href: invite, target: "_blank" as const}] : []);
+    const communityAction = () => {
+        if (!community.enabled) return null;
+        const label = lang === "ar" ? "انضم للمجتمع" : "Join the community";
+        const close = () => setOpen(false);
+        const className = "community-button";
+        return invite
+            ? <a className={className} href={invite} target="_blank" rel="noopener noreferrer" onClick={close}>{label}</a>
+            : <button type="button" className={className} aria-haspopup="dialog" onClick={() => { close(); setShowInviteInfo(true); }}>{label}</button>;
+    };
     useEffect(() => {
         document.documentElement.lang = lang;
         document.documentElement.dir = isArabic(lang) ? "rtl" : "ltr";
@@ -322,24 +324,6 @@ export function PublicShell({
         gtag("js", new Date());
         gtag("config", measurementId, { anonymize_ip: true });
     }, [cookieChoice]);
-    useLayoutEffect(() => {
-        const footer = footerRef.current;
-        if (!storyHome || !footer || !config.motion.enabled || config.motion.preset==="off" || !config.motion.scrollReveal || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        const words = footer.querySelectorAll<HTMLElement>("[data-footer-word]");
-        let disposed = false;
-        let context: { revert: () => void } | undefined;
-        void loadGsap().then(({ gsap }) => {
-            if (disposed || !footerRef.current) return;
-            context = gsap.context(() => {
-                gsap.fromTo(
-                    words,
-                    { opacity: 0, y: 34, x: (index: number) => index % 3 === 0 ? -58 : index % 3 === 1 ? 48 : 26, rotate: (index: number) => index % 2 ? 2 : -2 },
-                    { opacity: 1, y: 0, x: 0, rotate: 0, duration: 0.72, ease: "back.out(1.35)", stagger: 0.055, clearProps: "transform", scrollTrigger: { trigger: words[0], start: "top bottom", once: true } },
-                );
-            }, footer);
-        });
-        return () => { disposed = true; context?.revert(); };
-    }, [config.motion.enabled, config.motion.preset, config.motion.scrollReveal, lang, storyHome]);
     useEffect(() => {
         document.documentElement.dataset.theme = themeMode;
         localStorage.setItem("forasak.theme", themeMode);
@@ -360,7 +344,7 @@ export function PublicShell({
         >
             <header className={`fixed inset-x-0 top-0 z-40 px-3 text-[var(--theme-ink)] transition-[padding] duration-300 sm:px-5 ${navScrolled ? "pt-2" : "pt-4"}`}>
                 <div className="glass-nav mx-auto flex h-[68px] max-w-7xl items-center justify-between rounded-[22px] border border-[var(--theme-border)] px-4 sm:px-7">
-                    <Logo lang={lang} inverse={themeMode === "dark"} />
+                    <Logo lang={lang} />
                     <nav
                         className="hidden items-center gap-1 xl:flex"
                         aria-label="Primary"
@@ -379,28 +363,7 @@ export function PublicShell({
                     </nav>
                     <Switches lang={lang} dark={themeMode==="dark"} theme={toggleTheme} language={switchLanguage}/>
                     <div className="hidden items-center gap-2 sm:flex">
-                        {community.enabled &&
-                            (community.href.startsWith("/") ? (
-                                <Link
-                                    className="inline-flex min-h-10 items-center justify-center rounded-2xl bg-[var(--brand-turquoise)] px-4 text-sm font-bold text-[var(--brand-navy)] shadow-[0_12px_30px_rgba(50,203,184,.22)] transition duration-300 hover:-translate-y-0.5"
-                                    to={`${community.href}${community.href.includes("?") ? "&" : "?"}lang=${lang}`}
-                                >
-                                    {storyHome ? (lang === "ar" ? "ابدأ الآن" : "START FREE") : community.label[lang]}
-                                </Link>
-                            ) : (
-                                <a
-                                    className="inline-flex min-h-10 items-center justify-center rounded-2xl bg-[var(--brand-turquoise)] px-4 text-sm font-bold text-[var(--brand-navy)] shadow-[0_12px_30px_rgba(50,203,184,.22)] transition duration-300 hover:-translate-y-0.5"
-                                    href={community.href}
-                                    target={community.target}
-                                    rel={
-                                        community.target === "_blank"
-                                            ? "noreferrer"
-                                            : undefined
-                                    }
-                                >
-                                    {storyHome ? (lang === "ar" ? "ابدأ الآن" : "START FREE") : community.label[lang]}
-                                </a>
-                            ))}
+                        {communityAction()}
                     </div>
                     <button
                         className="rounded-xl p-2 text-[var(--theme-ink)] xl:hidden"
@@ -425,29 +388,7 @@ export function PublicShell({
                                 </Link>
                             ))}
                             <div className="mt-2 flex gap-2">
-                                {community.enabled &&
-                                    (community.href.startsWith("/") ? (
-                                        <Link
-                                            className="flex min-h-11 flex-1 items-center justify-center rounded-2xl bg-[var(--brand-turquoise)] px-3 text-sm font-bold text-[var(--brand-navy)]"
-                                            to={`${community.href}?lang=${lang}`}
-                                            onClick={() => setOpen(false)}
-                                        >
-                                            {storyHome ? (lang === "ar" ? "ابدأ الآن" : "START FREE") : community.label[lang]}
-                                        </Link>
-                                    ) : (
-                                        <a
-                                            className="flex min-h-11 flex-1 items-center justify-center rounded-2xl bg-[var(--brand-turquoise)] px-3 text-sm font-bold text-[var(--brand-navy)]"
-                                            href={community.href}
-                                            target={community.target}
-                                            rel={
-                                                community.target === "_blank"
-                                                    ? "noreferrer"
-                                                    : undefined
-                                            }
-                                        >
-                                            {storyHome ? (lang === "ar" ? "ابدأ الآن" : "START FREE") : community.label[lang]}
-                                        </a>
-                                    ))}
+                                {communityAction()}
                             </div>
                         </nav>
                     </div>
@@ -463,17 +404,11 @@ export function PublicShell({
                 )}
                 {children}
             </main>
-            <footer ref={footerRef} className="paper-foot bg-black text-white">
+            <footer className="paper-foot navy-sheet text-white">
                 <div className="mx-auto max-w-[1240px] px-5 py-16 sm:px-8 sm:py-24">
                     <div className="grid gap-14 lg:grid-cols-[1.45fr_1fr_1fr_1fr]">
                         <div>
-                            <Logo inverse lang={lang} /><Socials lang={lang}/>
-                            <h2 className="fs-display mt-8 max-w-xl text-[clamp(3.5rem,7vw,7rem)] text-white">
-                                {(lang === "ar" ? "خطوتك القادمة تستحق أن تُروى." : "YOUR NEXT STEP IS WORTH THE SCROLL.").split(" ").map((word, index, words) => <span key={`${word}-${index}`} data-footer-word className="fs-footer-word">{word}{index < words.length - 1 ? "\u00a0" : ""}</span>)}
-                            </h2>
-                            <p className="mt-7 max-w-sm text-base leading-8 text-white/65">
-                                {lang === "ar" ? "معرفة عملية، استعداد أوضح، ومجتمع يقرّبك من الفرصة." : "Practical knowledge, clearer preparation and a community that brings opportunity closer."}
-                            </p>
+                            <Logo lang={lang} /><Socials lang={lang}/>
                         </div>
                         <div>
                             <h3 className="fs-kicker mb-5 text-[var(--brand-yellow)]">{lang === "ar" ? "استكشف" : "Explore"}</h3>
@@ -499,7 +434,6 @@ export function PublicShell({
                                 <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/privacy?lang=${lang}`}><span>{lang === "ar" ? "الخصوصية" : "Privacy"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
                                 <a className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" href="mailto:forasak.eg@gmail.com"><span>forasak.eg@gmail.com</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></a>
                             </div>
-                            <div className="mt-8 inline-flex rounded-full border border-[var(--brand-turquoise)] px-4 py-2 text-xs font-extrabold text-[var(--brand-turquoise)]">{lang === "ar" ? "مرّر. تعلّم. تحرّك." : "SCROLL. LEARN. MOVE."}</div>
                         </div>
                     </div>
                 </div>
@@ -508,8 +442,13 @@ export function PublicShell({
                     <a dir="ltr" target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/abdo-al-adawy"><span>{lang==="ar"?"تطوير":"Developed by"}</span> Abdo Al Adawy <ArrowUpRight size={16}/></a>
                 </div>
             </footer>
+            {showInviteInfo && <Modal title={lang === "ar" ? "مجتمع فرصك على واتساب" : "Forasak on WhatsApp"} onClose={() => setShowInviteInfo(false)}>
+                <p>{lang === "ar" ? "رابط الدعوة غير متاح حاليًا. تقدر تطلبه من فريق فرصك." : "The invitation link is currently unavailable. You can request it from our team."}</p>
+                <a className="mt-5 inline-block font-bold underline" href="mailto:forasak.eg@gmail.com?subject=Forasak%20WhatsApp%20invitation">forasak.eg@gmail.com</a>
+            </Modal>}
+            <BackToTop lang={lang} />
             {config.communication.widgetEnabled && (
-                <div className="fixed bottom-5 end-5 z-30 flex flex-col items-end gap-3">
+                <div className="fixed bottom-5 left-5 z-30 flex flex-col items-end gap-3">
                     {communicationOpen && (
                         <div
                             className="w-64 rounded-3xl border border-[var(--theme-border)] bg-[var(--theme-surface)] p-3 shadow-2xl"
@@ -583,9 +522,9 @@ export function PublicShell({
                 </div>
             )}
             {cookieChoice === null && (
-                <div className="fixed bottom-5 start-5 z-40 max-w-sm rounded-3xl border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5 text-[var(--theme-ink)] shadow-2xl" role="region" aria-label={lang === "ar" ? "إعدادات ملفات الارتباط" : "Cookie settings"}>
+                <div className="fixed bottom-24 start-5 end-5 z-40 mx-auto max-w-sm sm:bottom-4 rounded-3xl border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5 text-[var(--theme-ink)] shadow-2xl" role="region" aria-label={lang === "ar" ? "إعدادات ملفات الارتباط" : "Cookie settings"}>
                     <p className="text-sm leading-6 text-[var(--ink-muted)]">{lang === "ar" ? "نستخدم ملفات الارتباط لتذكر اختيارك. لن تُحمّل تحليلات الزيارة قبل موافقتك." : "We use cookies to remember your choice. Visit analytics will not load before consent."}</p>
-                    <div className="mt-4 flex gap-2">
+                    <div className="mt-4 flex flex-wrap gap-2">
                         <button type="button" onClick={() => { localStorage.setItem("forasak.cookie-consent", "accepted"); setCookieChoice("accepted"); }} className="min-h-10 rounded-xl bg-[var(--brand-navy)] px-4 text-sm font-bold text-white">{lang === "ar" ? "موافقة" : "Accept"}</button>
                         <button type="button" onClick={() => { localStorage.setItem("forasak.cookie-consent", "rejected"); setCookieChoice("rejected"); }} className="min-h-10 rounded-xl border border-slate-200 px-4 text-sm font-bold">{lang === "ar" ? "رفض" : "Reject"}</button>
                         <Link to={`/privacy?lang=${lang}`} className="inline-flex items-center px-2 text-sm font-bold text-[var(--brand-deep)]">{lang === "ar" ? "الخصوصية" : "Privacy"}</Link>
@@ -665,7 +604,7 @@ export function AdminShell({
                 className="admin-sidebar fixed inset-y-0 start-0 z-40 w-[min(86vw,280px)] overflow-y-auto border-e border-slate-200 p-5 shadow-2xl"
             >
                 <div className="mb-8 flex items-center gap-3">
-                    <Logo compact lang={lang} />
+                    <Logo lang={lang} />
                     <span className="text-sm font-extrabold">{lang === "ar" ? "إدارة فرصك" : "Forasak Studio"}</span>
                     <button
                         type="button"
@@ -790,4 +729,21 @@ export function BackLink({
             {children}
         </Link>
     );
+}
+
+function BackToTop({ lang }: { lang: Lang }) {
+    const [visible, setVisible] = useState(false);
+    useEffect(() => {
+        const update = () => setVisible(window.scrollY > 320);
+        update();
+        window.addEventListener("scroll", update, { passive: true });
+        return () => window.removeEventListener("scroll", update);
+    }, []);
+    if (!visible) return null;
+    return <button type="button" aria-label={lang === "ar" ? "العودة لأعلى الصفحة" : "Back to top"}
+        className="fixed bottom-5 right-5 z-30 grid size-12 place-items-center rounded-full border border-white bg-[var(--brand-navy)] text-white shadow-lg hover:bg-[var(--brand-deep)]"
+        onClick={() => {
+            scrollPage(0);
+            document.querySelector<HTMLElement>(".theme-page > header a")?.focus({preventScroll:true});
+        }}><ArrowUp aria-hidden="true" /></button>;
 }

@@ -1,3 +1,5 @@
+import { registerScrollEngine, scrollPage } from "./scrollPage";
+import { journeyWheel } from "./journeyWheel";
 import { crossing } from "./crossing";
 import { animateDeck } from "./deck";
 import Lenis from "lenis";
@@ -23,6 +25,8 @@ export function paperStory(
       prevent: (node) =>
         node === document.body && node.style.overflow === "hidden",
     });
+    const unregister = registerScrollEngine(lenis);
+    const stopWheel = journeyWheel(root);
     const frame = (t: number) => lenis.raf(t * 1000);
     const lock = new MutationObserver(() => {
       if (document.body.style.overflow === "hidden") lenis.stop();
@@ -35,14 +39,7 @@ export function paperStory(
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add(frame);
     const ctx = gsap.context(() => {
-      const releaseBridge = parallax
-        ? crossing(root, gsap, (y) =>
-            lenis.scrollTo(y, {
-              duration: 0.65,
-              easing: (t) => 1 - (1 - t) ** 3,
-            }),
-          )
-        : undefined;
+      const releaseBridge = crossing(root, gsap, scrollPage, parallax);
       const track = root.querySelector<HTMLElement>("[data-fs-pain-track]")!;
       const story = root.querySelector<HTMLElement>("[data-fs-problem]")!;
       const update = () => {
@@ -85,20 +82,6 @@ export function paperStory(
       );
       ScrollTrigger.addEventListener("refresh", deck.measure);
       if (parallax) {
-        gsap.fromTo(
-          ".verb-strip > div",
-          { xPercent: -6 },
-          {
-            xPercent: -34,
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".verb-strip",
-              start: "top bottom",
-              end: "bottom top",
-              scrub: true,
-            },
-          },
-        );
         gsap.from(".questions .answer", {
           y: 35,
           stagger: 0.13,
@@ -172,10 +155,9 @@ export function paperStory(
         );
         gsap.fromTo(
           ".journey-mark",
-          { rotation: -80, scale: 0.65 },
+          { scale: 0.88 },
           {
-            rotation: 100,
-            scale: 1.18,
+            scale: 1.06,
             ease: "none",
             scrollTrigger: {
               trigger: "[data-fs-cta]",
@@ -263,6 +245,7 @@ export function paperStory(
             "[data-fs-hero] h1, [data-words], h2:not(:has([data-words])), .fs-kicker",
           )
           .forEach((el) => {
+            if (el.closest(".chapters")) return; // The active sheet reveals its own ink.
             const words = el.querySelectorAll("[data-scroll-word]");
             gsap.from(words.length ? words : el, {
               y: 26,
@@ -313,6 +296,8 @@ export function paperStory(
       ctx.revert();
       gsap.ticker.remove(frame);
       lock.disconnect();
+      stopWheel?.();
+      unregister();
       lenis.destroy();
     };
   });

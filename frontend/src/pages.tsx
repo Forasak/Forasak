@@ -62,7 +62,7 @@ function PageIntro({
     title,
     description,
 }: {
-    eyebrow: string;
+    eyebrow?: string;
     title: string;
     description: string;
 }) {
@@ -71,9 +71,7 @@ function PageIntro({
             <div className="pointer-events-none absolute -end-24 -top-28 size-80 rounded-full bg-[var(--brand-turquoise)]/25 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-32 start-1/3 size-96 rounded-full bg-[var(--brand-yellow)]/35 blur-3xl" />
             <div className="relative mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-32">
-                <p className="fs-kicker mb-5 text-[var(--brand-deep)]">
-                    {eyebrow}
-                </p>
+                {eyebrow && <p className="fs-kicker mb-5 text-[var(--brand-deep)]">{eyebrow}</p>}
                 <h1 className="fs-display max-w-5xl text-[clamp(4rem,9vw,9rem)] text-[var(--brand-navy)]">
                     {title}
                 </h1>
@@ -1014,7 +1012,7 @@ export function PublicRoutes({
     if (location === "/contact") return <Contact lang={lang} />;
     if (location === "/support") return <Support lang={lang} />;
     if (location === "/copyright") return <>
-        <PageIntro eyebrow="Forasak" title={copy(lang,"حقوق النشر","Copyright")} description="بناة الجسر ورفقاء السير"/>
+        <PageIntro title={copy(lang,"حقوق النشر","Copyright")} description="بناة الجسر ورفقاء السير"/>
         <section className="mx-auto max-w-4xl space-y-5 px-6 py-12 text-lg leading-9">
             <p>{copy(lang,"تعود حقوق اسم فرصك وشعارها وموادها الأصلية إلى أصحاب الحقوق فيها. وتظل حقوق المحاضرات والصور والمحتوى المرتبط بمنصات خارجية لأصحابها.","The Forasak name, logo and original materials belong to their respective rights holders. Speakers and third parties retain their rights to their recordings, images and linked resources.")}</p>
             <p>{copy(lang,"يمكنك مشاركة روابط الصفحات مع ذكر المصدر. لطلب إعادة النشر أو تعديل مادة أو الإبلاغ عن انتهاك، أرسل رابط الصفحة وتفاصيل طلبك إلى","Share page links with attribution. For reuse, adaptation or a rights concern, send the page URL and details to")} <a className="underline" href="mailto:forasak.eg@gmail.com">forasak.eg@gmail.com</a>.</p>
