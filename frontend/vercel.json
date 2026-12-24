@@ -4,6 +4,14 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/robots.txt",
+      "destination": "https://forasak-api-epfadtgxdcg4atdp.italynorth-01.azurewebsites.net/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://forasak-api-epfadtgxdcg4atdp.italynorth-01.azurewebsites.net/sitemap.xml"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

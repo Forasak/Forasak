@@ -53,7 +53,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.Name = "forasak.admin";
     options.Cookie.HttpOnly = true;
     options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.None : CookieSecurePolicy.Always;
-    options.Cookie.SameSite = builder.Environment.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.Strict;
+    // The SPA is hosted on Vercel while the API is hosted on Azure. Cross-origin
+    // credentialed requests require a Secure, cross-site cookie in production.
+    options.Cookie.SameSite = builder.Environment.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.None;
     options.ExpireTimeSpan = TimeSpan.FromHours(2);
     options.SlidingExpiration = false;
     options.LoginPath = "/api/v1/auth/login";
@@ -62,6 +64,7 @@ builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-CSRF-TOKEN";
     options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    options.Cookie.SameSite = builder.Environment.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.None;
 });
 builder.Services.AddScoped<DatabaseInitializer>();
 builder.Services.AddHostedService<Forasak.Web.WelcomeWorker>();
