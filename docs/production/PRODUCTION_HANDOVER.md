@@ -6,7 +6,7 @@ Date: 2026-12-25 (Africa/Cairo)
 
 - Repository: https://github.com/Forasak/Forasak
 - Branch: `chore/project-initialization`
-- Final commit: `6f9ce83b286806b576f7a27e8199720f27e8d999`
+- Final commit: `dd178ad7c23bd10d4924f27892a0458f00eee116`
 - Azure API: https://forasak-api-epfadtgxdcg4atdp.italynorth-01.azurewebsites.net
 - Vercel site: https://forasak.vercel.app
 - Azure plan observed: App Service F1, one Linux instance, Italy North
@@ -15,7 +15,7 @@ Date: 2026-12-25 (Africa/Cairo)
 
 | Area | Status | Evidence |
 |---|---|---|
-| CI and Azure deployment | VERIFIED | GitHub runs 51681291702 and 51681291712 completed successfully |
+| CI and Azure deployment | VERIFIED | GitHub runs 51683753319 and 51683753466 completed successfully |
 | API startup and database | VERIFIED | `/livez`, `/healthz`, and `/api/v1/site-config` returned 200; PostgreSQL uses `VerifyFull` with bundled CA |
 | Vercel production | VERIFIED | Homepage returned 200; bundle contains the Azure API origin and GA4 ID |
 | Browser login/session/CSRF | VERIFIED | Playwright Edge: login, refresh persistence, logout, desktop/mobile shell, Arabic editor all passed after cookie fix |

@@ -2,15 +2,15 @@
   "date": "2026-12-25",
   "repository": "https://github.com/Forasak/Forasak",
   "branch": "chore/project-initialization",
-  "commit": "6f9ce83b286806b576f7a27e8199720f27e8d999",
+  "commit": "dd178ad7c23bd10d4924f27892a0458f00eee116",
   "urls": {
     "frontend": "https://forasak.vercel.app",
     "api": "https://forasak-api-epfadtgxdcg4atdp.italynorth-01.azurewebsites.net"
   },
   "status": "BLOCKED",
   "checks": {
-    "ci": { "status": "VERIFIED", "run": "https://github.com/Forasak/Forasak/actions/runs/51681291702" },
-    "azureDeployment": { "status": "VERIFIED", "run": "https://github.com/Forasak/Forasak/actions/runs/51681291712" },
+    "ci": { "status": "VERIFIED", "run": "https://github.com/Forasak/Forasak/actions/runs/51683753319" },
+    "azureDeployment": { "status": "VERIFIED", "run": "https://github.com/Forasak/Forasak/actions/runs/51683753466" },
     "livez": { "status": "VERIFIED", "http": 200 },
     "healthz": { "status": "VERIFIED", "http": 200 },
     "corsAndCsrf": { "status": "VERIFIED" },

@@ -6,9 +6,9 @@ Date: 2026-12-25 (Africa/Cairo)
 
 ### Deployment
 
-- Final SHA: `6f9ce83b286806b576f7a27e8199720f27e8d999`
-- CI: https://github.com/Forasak/Forasak/actions/runs/51681291702 — `success`
-- Azure deployment: https://github.com/Forasak/Forasak/actions/runs/51681291712 — `success`
+- Final SHA: `dd178ad7c23bd10d4924f27892a0458f00eee116`
+- CI: https://github.com/Forasak/Forasak/actions/runs/51683753319 — `success`
+- Azure deployment: https://github.com/Forasak/Forasak/actions/runs/51683753466 — `success`
 - The workflow publishes `src/Forasak.Web/Forasak.Web.csproj` and starts `dotnet Forasak.Web.dll`.
 - The published artifact was independently checked for `Forasak.Web.dll`, runtime configuration, and `prod-ca-2021.crt`.
 
