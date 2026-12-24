@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-25",
+  "repository": "https://github.com/Forasak/Forasak",
+  "branch": "chore/project-initialization",
+  "commit": "6f9ce83b286806b576f7a27e8199720f27e8d999",
+  "urls": {
+    "frontend": "https://forasak.vercel.app",
+    "api": "https://forasak-api-epfadtgxdcg4atdp.italynorth-01.azurewebsites.net"
+  },
+  "status": "BLOCKED",
+  "checks": {
+    "ci": { "status": "VERIFIED", "run": "https://github.com/Forasak/Forasak/actions/runs/51681291702" },
+    "azureDeployment": { "status": "VERIFIED", "run": "https://github.com/Forasak/Forasak/actions/runs/51681291712" },
+    "livez": { "status": "VERIFIED", "http": 200 },
+    "healthz": { "status": "VERIFIED", "http": 200 },
+    "corsAndCsrf": { "status": "VERIFIED" },
+    "adminLoginRefreshLogout": { "status": "VERIFIED", "playwrightPassed": 5 },
+    "cmsContentPublishArchive": { "status": "VERIFIED" },
+    "supabaseStorageRetrieveReplaceDelete": { "status": "VERIFIED" },
+    "invalidMediaRejection": { "status": "VERIFIED" },
+    "contactSupportSubscribeUnsubscribe": { "status": "VERIFIED" },
+    "emailInboxReceipt": { "status": "BLOCKED", "reason": "No authorized inbox observation surface" },
+    "ga4DebugViewRealtime": { "status": "BLOCKED", "reason": "No authenticated GA4 property access" },
+    "backupRestoreRehearsal": { "status": "NOT TESTED", "reason": "No production dump artifact or isolated restore was created" },
+    "credentialRotation": { "status": "BLOCKED", "reason": "Requires Apps Script and Supabase owner actions" },
+    "npmAudit": { "status": "VERIFIED", "vulnerabilities": 0 },
+    "dotnetAudit": { "status": "VERIFIED", "vulnerablePackages": 0 },
+    "gitleaks": { "status": "NOT TESTED", "reason": "Executable unavailable" },
+    "lighthouseDesktop": { "status": "VERIFIED", "performance": 70, "accessibility": 100 },
+    "lighthouseMobile": { "status": "VERIFIED", "performance": 50, "accessibility": 100 }
+  }
+}
