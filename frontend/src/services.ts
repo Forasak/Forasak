@@ -1,3 +1,4 @@
+import {reportEvent} from "./analytics";
 import { apiOrigin, preview } from "./hosting";
 import type { ContentItem, ContentType, NewsItem, StoryItem, TeamMember } from "./types";
 
@@ -33,9 +34,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     const headers = new Headers(init?.headers);
-    if (!(init?.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    if (init?.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
     if (preview) throw new Error("API unavailable");
-    response = await fetch(`${apiBase}/api/v1${path}`, { credentials: "include", ...init, headers });
+    response = await fetch(`${apiBase}/api/v1${path}`, { credentials: "include", signal: AbortSignal.timeout(65000), ...init, headers });
   } catch {
     throw new ApiError("The Forasak service is unavailable. Check that the backend is running and try again.", 0);
   }
@@ -105,10 +106,10 @@ export const apiServices = {
   async getNews(id: string): Promise<NewsItem | undefined> { if (preview) return undefined; try { return toNews(await request(`/news/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
   async listStories(): Promise<StoryItem[]> { if (preview) return []; return (await request<any[]>("/stories")).map(toStory); },
   async getStory(id: string): Promise<StoryItem | undefined> { if (preview) return undefined; try { return toStory(await request(`/stories/${encodeSlug(id)}`)); } catch(error) { if(error instanceof ApiError && error.status===404) return undefined; throw error; } },
-  async subscribe(email: string, consent = true, demographics?: { ageRange?: string; studyStatus?: string; discoverySource?: string }): Promise<void> { await request("/subscriptions", { method: "POST", body: JSON.stringify({ email, consent, ...demographics }) }); },
+  async subscribe(email: string, consent = true, demographics?: { ageRange?: string; studyStatus?: string; discoverySource?: string }): Promise<void> { await request("/subscriptions", { method: "POST", body: JSON.stringify({ email, consent, ...demographics }) }); reportEvent("newsletter_signup"); },
   async unsubscribe(email: string): Promise<void> { await request("/subscriptions/unsubscribe", { method: "POST", body: JSON.stringify({ email }) }); },
   async submitFeedback(rating: 1 | 2 | 3 | 4 | 5, comment?: string, name?: string): Promise<void> { await request("/feedback", { method: "POST", body: JSON.stringify({ rating, comment, name }) }); },
-  async submitInquiry(kind: "contact" | "support", message: string, name = "Website visitor", email = "forasak.eg@gmail.com", subject?: string): Promise<void> { await request("/inquiries", { method: "POST", body: JSON.stringify({ kind, message, name, email, subject }) }); },
+  async submitInquiry(kind: "contact" | "support", message: string, name = "Website visitor", email = "forasak.eg@gmail.com", subject?: string): Promise<void> { await request("/inquiries", { method: "POST", body: JSON.stringify({ kind, message, name, email, subject }) }); reportEvent(kind==="support"?"support_sent":"contact_sent"); },
   async adminSummary() { return await request<{ content: number; team: number; news: number; stories: number; subscribers: number; feedback: number; inquiries: number }>("/admin/summary"); },
   async adminDashboard() { return await request<{ summary: { content: number; team: number; news: number; stories: number; subscribers: number; feedback: number; inquiries: number }; content: any[]; byType: Array<{ type: string; count: number }>; published: number; archived:number; pendingWelcome:number; openInquiries:number; emailConfigured:boolean; activity: Array<{ id: string; actor: string; action: string; resourceType: string; resourceId?: string; createdAt: string }> }>("/admin/dashboard"); },
   async adminActivity() { return await request<Array<{ id: string; actor: string; action: string; resourceType: string; resourceId?: string; createdAt: string }>>("/admin/activity?take=8"); },
@@ -134,6 +135,8 @@ export const apiServices = {
         const xhr = new XMLHttpRequest();
         xhr.open("POST", `${apiBase}/api/v1/admin/media`);
         xhr.withCredentials = true;
+        xhr.timeout = 65000;
+        xhr.ontimeout = () => reject(new ApiError("Upload timed out.", 0));
         xhr.setRequestHeader("X-CSRF-TOKEN", csrf);
         xhr.upload.addEventListener("progress", (event) => {
           if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
@@ -157,7 +160,7 @@ export const apiServices = {
   async adminDeleteMedia(id: string): Promise<void> { await request<void>(`/admin/media/${encodeURIComponent(id)}`, { method: "DELETE", headers: { "X-CSRF-TOKEN": await apiServices.csrf() } }); },
   async adminSearchMedia(query?: string): Promise<any[]> { return await request<any[]>(`/admin/media${query ? `?q=${encodeURIComponent(query)}` : ""}`); },
   async adminBroadcast(subject: string, body: string): Promise<{ sent: number; failed: number; total: number }> { return await request<{ sent: number; failed: number; total: number }>("/admin/subscribers/broadcast", { method: "POST", body: JSON.stringify({ subject, body }), headers: { "X-CSRF-TOKEN": await apiServices.csrf() } }); },
-  async login(email: string, password: string): Promise<void> { await request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }); },
+  async login(email: string, password: string): Promise<void> { await request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }), headers: { "X-CSRF-TOKEN": await apiServices.csrf() } }); },
   async me(): Promise<void> { await request("/auth/me"); },
   async logout(): Promise<void> { await request<void>("/auth/logout", { method: "POST", headers: { "X-CSRF-TOKEN": await apiServices.csrf() } }); },
   async csrf(): Promise<string> { return (await request<{ token: string }>("/auth/csrf")).token; },

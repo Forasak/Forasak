@@ -14,6 +14,10 @@ public sealed class PublicContentController(ForasakDbContext db) : ControllerBas
     public async Task<ActionResult<PageResponse<ContentResponse>>> Content([FromQuery] string? type, [FromQuery] string? q, [FromQuery] int page = 1, [FromQuery] int pageSize = 12, CancellationToken ct = default)
     {
         page = Math.Max(page, 1); pageSize = Math.Clamp(pageSize, 1, 50);
+        if (page > 10000 || q?.Length > 200)
+        {
+            return BadRequest(new ProblemDetails { Title = "Invalid page or search length.", Status = 400 });
+        }
         var query = db.ContentItems.AsNoTracking().Where(x => x.Status == PublishStatus.Published);
         if (Enum.TryParse<ContentType>(type, true, out var parsed))
         {
@@ -24,7 +28,7 @@ public sealed class PublicContentController(ForasakDbContext db) : ControllerBas
             query = query.Where(x => x.TitleAr.Contains(q) || x.TitleEn.Contains(q) || x.SummaryAr.Contains(q) || x.SummaryEn.Contains(q));
         }
         var total = await query.CountAsync(ct);
-        var entities = await query.OrderByDescending(x => x.PublishedAt).ThenBy(x => x.TitleEn).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var entities = await query.OrderByDescending(x => x.PublishedAt).ThenBy(x => x.TitleEn).ThenBy(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         var items = entities.Select(ToContentResponse).ToArray();
         return Ok(new PageResponse<ContentResponse>(items, page, pageSize, total));
     }

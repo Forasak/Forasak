@@ -34,8 +34,7 @@ public sealed class SupabaseStorageService(HttpClient client, IConfiguration con
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
-            var detail = await response.Content.ReadAsStringAsync(cancellationToken);
-            throw new HttpRequestException($"Supabase Storage rejected the upload ({(int)response.StatusCode}): {detail[..Math.Min(detail.Length, 240)]}");
+            throw new HttpRequestException($"Supabase Storage rejected the upload ({(int)response.StatusCode}).");
         }
         var publicBase = configuration["Supabase:PublicStorageBaseUrl"]?.TrimEnd('/') ?? $"{settings.Url}/storage/v1/object/public/{settings.Bucket}";
         return new StoredMediaObject(path, $"{publicBase}/{path}");

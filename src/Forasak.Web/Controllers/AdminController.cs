@@ -593,5 +593,14 @@ public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSend
     private static bool ValidTeamUrls(TeamRequest request) => UrlSafety.IsAllowed(request.Image) && UrlSafety.AreAllowed(request.ProfessionalLinks);
     private static bool ValidNewsUrls(NewsRequest request) => UrlSafety.IsAllowed(request.Image) && UrlSafety.IsAllowed(request.ExternalUrl);
     private static bool ValidStoryUrls(StoryRequest request) => UrlSafety.IsAllowed(request.Image) && UrlSafety.IsAllowed(request.ExternalUrl);
-    private static string Escape(string? value) => $"\"{(value ?? string.Empty).Replace("\"", "\"\"")}\"";
+    private static string Escape(string? value)
+    {
+        var text = value ?? string.Empty;
+        var visible = text.TrimStart();
+        if (visible.Length > 0 && "=+-@".Contains(visible[0], StringComparison.Ordinal))
+        {
+            text = "'" + text;
+        }
+        return "\"" + text.Replace("\"", "\"\"") + "\"";
+    }
 }

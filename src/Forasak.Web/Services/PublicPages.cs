@@ -80,7 +80,17 @@ internal static class PublicPages
         app.Lifetime.ApplicationStopped.Register(provider.Dispose);
         app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/assets") ||
             ctx.Request.Path.StartsWithSegments("/media") || ctx.Request.Path.StartsWithSegments("/fonts"),
-            assets => assets.UseStaticFiles(new StaticFileOptions { FileProvider = provider }));
+            assets => assets.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = provider,
+                OnPrepareResponse = fileContext =>
+                {
+                    if (fileContext.Context.Request.Path.StartsWithSegments("/assets"))
+                    {
+                        fileContext.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
+                    }
+                }
+            }));
         app.MapFallback(async context =>
         {
             var request = context.Request;

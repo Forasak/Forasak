@@ -18,6 +18,7 @@ for (const font of criticalFonts) {
   document.head.appendChild(preload);
 }
 
-const saved = localStorage.getItem("forasak.theme");
+let saved: string | null = null;
+try { saved = localStorage.getItem("forasak.theme"); } catch { /* Private browsing */ }
 document.documentElement.dataset.theme = saved === "dark" || (!saved && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
 history.scrollRestoration = "manual";

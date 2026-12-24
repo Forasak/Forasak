@@ -17,8 +17,8 @@ export function ScrollPosition() {
         const url = pathname + search;
         if (url !== initialUrl) navigated = true;
         const key = "forasak.position:" + url;
-        const target =
-            !navigated && reload ? Number(sessionStorage.getItem(key)) : 0;
+        let target = 0;
+        try { if (!navigated && reload) target = Number(sessionStorage.getItem(key)); } catch { /* Storage unavailable */ }
         let active = target > 0;
         const restore = () => {
             if (active) window.scrollTo({ top: target, behavior: "instant" });
@@ -28,7 +28,7 @@ export function ScrollPosition() {
             active = false;
             observer.disconnect();
         };
-        const save = () => sessionStorage.setItem(key, String(window.scrollY));
+        const save = () => { try { sessionStorage.setItem(key, String(window.scrollY)); } catch { /* Storage unavailable */ } };
         const events = ["wheel", "touchstart", "keydown", "pointerdown"];
         if (active) {
             observer.observe(document.body);

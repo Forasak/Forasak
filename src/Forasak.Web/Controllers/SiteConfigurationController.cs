@@ -20,6 +20,8 @@ public sealed class SiteConfigurationController(ISiteConfigurationStore store) :
         }
         Response.Headers.ETag = etag;
         Response.Headers.CacheControl = "public, no-cache, must-revalidate";
+        published.Remove("updatedBy");
+        published.Remove("publishedBy");
         return Ok(published);
     }
 

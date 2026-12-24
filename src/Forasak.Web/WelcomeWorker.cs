@@ -12,23 +12,27 @@ public sealed partial class WelcomeWorker(Services.SubscriptionLinks links, ISer
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        var idleSeconds = 2;
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(idleSeconds));
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             try
             {
                 using var scope = scopes.CreateScope();
-                await SendDueAsync(scope.ServiceProvider.GetRequiredService<ForasakDbContext>(),
+                var hadWork = await SendDueAsync(scope.ServiceProvider.GetRequiredService<ForasakDbContext>(),
                     scope.ServiceProvider.GetRequiredService<IEmailSender>(), stoppingToken);
+                idleSeconds = hadWork ? 2 : Math.Min(30, idleSeconds * 2);
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 Deferred(0, ex.GetType().Name);
+                idleSeconds = Math.Min(60, idleSeconds * 2);
             }
+            timer.Period = TimeSpan.FromSeconds(idleSeconds);
         }
     }
 
-    private async Task SendDueAsync(ForasakDbContext db, IEmailSender sender, CancellationToken ct)
+    private async Task<bool> SendDueAsync(ForasakDbContext db, IEmailSender sender, CancellationToken ct)
     {
         var batch = await db.Subscribers.AsNoTracking()
             .Where(x => x.UnsubscribedAt == null && x.WelcomeDueAt <= DateTimeOffset.UtcNow)
@@ -55,10 +59,11 @@ public sealed partial class WelcomeWorker(Services.SubscriptionLinks links, ISer
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 Deferred(item.WelcomeAttempts + 1, ex.GetType().Name);
-                if (ex is not SmtpFailedRecipientException { StatusCode: SmtpStatusCode.MailboxUnavailable })
+                if (item.WelcomeAttempts < 7 && ex is not SmtpFailedRecipientException { StatusCode: SmtpStatusCode.MailboxUnavailable })
                     { next = DateTimeOffset.UtcNow.AddSeconds(20 * Math.Pow(2, Math.Min(10, item.WelcomeAttempts))); }
             }
             await row.Where(x => x.WelcomeDueAt == lease).ExecuteUpdateAsync(u => u.SetProperty(x => x.WelcomeDueAt, next), ct);
         }
+        return batch.Count != 0;
     }
 }

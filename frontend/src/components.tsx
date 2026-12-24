@@ -1,3 +1,4 @@
+import {consentChoice,saveConsent,reportPage,reportEvent} from "./analytics";
 import { scrollPage } from "./features/motion/scrollPage";
 import { root, routePath, apiOrigin } from "./hosting";
 import {useNavigationVisibility} from "./features/motion/useNavigationVisibility";
@@ -270,7 +271,7 @@ export function PublicShell({
 }) {
     const [open, setOpen] = useState(false);
     const [communicationOpen, setCommunicationOpen] = useState(false);
-    const [cookieChoice, setCookieChoice] = useState<string | null>(null);
+    const [cookieChoice, setCookieChoice] = useState<string | null>(consentChoice);
     const [themeMode, setThemeMode] = useState<"light" | "dark">(() => document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     const [navScrolled, setNavScrolled] = useState(false);
     const [showInviteInfo, setShowInviteInfo] = useState(false);
@@ -302,7 +303,7 @@ export function PublicShell({
         const close = () => setOpen(false);
         const className = "community-button";
         return invite
-            ? <a className={className} href={invite} target="_blank" rel="noopener noreferrer" onClick={close}>{label}</a>
+            ? <a className={className} href={invite} target="_blank" rel="noopener noreferrer" onClick={()=>{reportEvent("join_community");close()}}>{label}</a>
             : <button type="button" className={className} aria-haspopup="dialog" onClick={() => { close(); setShowInviteInfo(true); }}>{label}</button>;
     };
     useEffect(() => {
@@ -310,24 +311,14 @@ export function PublicShell({
         document.documentElement.dir = isArabic(lang) ? "rtl" : "ltr";
     }, [lang]);
     useEffect(() => {
-        setCookieChoice(localStorage.getItem("forasak.cookie-consent"));
-    }, []);
-    useEffect(() => {
-        const measurementId = import.meta.env.VITE_GA4_MEASUREMENT_ID as string | undefined;
-        if (cookieChoice !== "accepted" || !measurementId || document.querySelector("script[data-forasak-ga4]")) return;
-        const script = document.createElement("script");
-        script.async = true;
-        script.dataset.forasakGa4 = "true";
-        script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
-        document.head.appendChild(script);
-        const dataLayer = ((window as Window & { dataLayer?: unknown[] }).dataLayer ??= []);
-        const gtag = (...args: unknown[]) => dataLayer.push(args);
-        gtag("js", new Date());
-        gtag("config", measurementId, { anonymize_ip: true });
-    }, [cookieChoice]);
+        if (cookieChoice === "accepted") reportPage(import.meta.env.VITE_GA4_MEASUREMENT_ID,location.pathname,lang,root);
+    }, [cookieChoice, location.pathname, lang]);
+    const chooseCookies = (value:"accepted"|"rejected") => {
+        setCookieChoice(saveConsent(value) ? value : "rejected");
+    };
     useEffect(() => {
         document.documentElement.dataset.theme = themeMode;
-        localStorage.setItem("forasak.theme", themeMode);
+        try { localStorage.setItem("forasak.theme", themeMode); } catch { /* Session only */ }
     }, [themeMode]);
     useNavigationVisibility(open || communicationOpen,location.pathname,setNavScrolled);
     const switchLanguage = () => {
@@ -442,6 +433,7 @@ export function PublicShell({
                 <div className="credit">
                     <a dir="ltr" target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/abdo-al-adawy"><span>{lang==="ar"?"تطوير":"Developed by"}</span> Abdo Al Adawy <ArrowUpRight size={16}/></a>
                 </div>
+                <button className="mx-auto block min-h-11 px-4 text-sm hover:underline" type="button" onClick={()=>setCookieChoice(null)}>{lang==="ar"?"إعدادات التحليلات":"Analytics settings"}</button>
             </footer>
             {showInviteInfo && <Modal title={lang === "ar" ? "مجتمع فرصك على واتساب" : "Forasak on WhatsApp"} onClose={() => setShowInviteInfo(false)}>
                 <p>{lang === "ar" ? "رابط الدعوة غير متاح حاليًا. تقدر تطلبه من فريق فرصك." : "The invitation link is currently unavailable. You can request it from our team."}</p>
@@ -526,8 +518,8 @@ export function PublicShell({
                 <div className="fixed bottom-24 start-5 end-5 z-40 mx-auto max-w-sm sm:bottom-4 rounded-3xl border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5 text-[var(--theme-ink)] shadow-2xl" role="region" aria-label={lang === "ar" ? "إعدادات ملفات الارتباط" : "Cookie settings"}>
                     <p className="text-sm leading-6 text-[var(--ink-muted)]">{lang === "ar" ? "نستخدم ملفات الارتباط لتذكر اختيارك. لن تُحمّل تحليلات الزيارة قبل موافقتك." : "We use cookies to remember your choice. Visit analytics will not load before consent."}</p>
                     <div className="mt-4 flex flex-wrap gap-2">
-                        <button type="button" onClick={() => { localStorage.setItem("forasak.cookie-consent", "accepted"); setCookieChoice("accepted"); }} className="min-h-10 rounded-xl bg-[var(--brand-navy)] px-4 text-sm font-bold text-white">{lang === "ar" ? "موافقة" : "Accept"}</button>
-                        <button type="button" onClick={() => { localStorage.setItem("forasak.cookie-consent", "rejected"); setCookieChoice("rejected"); }} className="min-h-10 rounded-xl border border-slate-200 px-4 text-sm font-bold">{lang === "ar" ? "رفض" : "Reject"}</button>
+                        <button type="button" onClick={() => { chooseCookies("accepted"); }} className="min-h-10 rounded-xl bg-[var(--brand-navy)] px-4 text-sm font-bold text-white">{lang === "ar" ? "موافقة" : "Accept"}</button>
+                        <button type="button" onClick={() => { chooseCookies("rejected"); }} className="min-h-10 rounded-xl border border-slate-200 px-4 text-sm font-bold">{lang === "ar" ? "رفض" : "Reject"}</button>
                         <Link to={`/privacy?lang=${lang}`} className="inline-flex items-center px-2 text-sm font-bold text-[var(--brand-deep)]">{lang === "ar" ? "الخصوصية" : "Privacy"}</Link>
                     </div>
                 </div>
@@ -562,7 +554,7 @@ export function AdminShell({
     const toggleTheme=()=>{
         const next=dark?"light":"dark";
         document.documentElement.dataset.theme=next;
-        localStorage.setItem("forasak.theme",next);setDark(!dark);
+        try { localStorage.setItem("forasak.theme",next); } catch { /* Session only */ }setDark(!dark);
     };
     useEffect(() => {
         document.documentElement.lang = lang;
@@ -591,7 +583,6 @@ export function AdminShell({
         setLoggingOut(true);
         try { await apiServices.logout(); }
         catch {setSessionError(true);setLoggingOut(false);return}
-        sessionStorage.removeItem("forasak.admin.authenticated");
         navigate(`/admin/login?lang=${lang}`,{replace:true});
     };
     return (

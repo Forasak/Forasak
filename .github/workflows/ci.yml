@@ -4,11 +4,24 @@ on:
   push:
     branches: [main, "chore/**", "feat/**", "feature/**", "fix/**", "docs/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "chore/project-initialization"]
+
+permissions:
+  contents: read
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}
+        ports: ["5432/tcp"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,13 +35,37 @@ jobs:
         run: dotnet restore
 
       - name: Build solution
-        run: dotnet build --no-restore --configuration Release
+        run: dotnet build --no-restore --configuration Release -p:RunPostgresIntegration=true
 
       - name: Check vulnerable .NET packages
         run: dotnet list ./Forasak.slnx package --vulnerable --include-transitive
 
-      - name: Run test suite
-        run: dotnet test --no-build --configuration Release --verbosity normal
+      - name: Verify startup, isolated PostgreSQL, identity and local mail
+        env:
+          ConnectionStrings__Forasak: "Host=127.0.0.1;Port=${{ job.services.postgres.ports[5432] }};Database=postgres;Username=postgres;Password=ci-${{ github.run_id }};SSL Mode=Disable"
+          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_URLS: http://127.0.0.1:5634
+          Forasak__AdminEmail: test@example.invalid
+          Email__Host: 127.0.0.1
+          Email__Port: "5525"
+          Email__UseSsl: "false"
+          Email__Username: local
+          Email__Password: local
+          Email__ToAddress: test@example.invalid
+          Email__FromAddress: admin@example.invalid
+          Email__PublicApiUrl: http://127.0.0.1:5634
+          Email__PublicSiteUrl: http://127.0.0.1:5634
+          Email__BrandImageUrl: http://127.0.0.1:5634/media/logo.webp
+        run: |
+          export Forasak__AdminPassword="Local!7$(openssl rand -hex 18)"
+          export FORASAK_TEST_POSTGRES_CONNECTION="$ConnectionStrings__Forasak"
+          export FORASAK_E2E_BASE_URL="$ASPNETCORE_URLS"
+          (cd src/Forasak.Web && exec dotnet bin/Release/net10.0/Forasak.Web.dll) > "$RUNNER_TEMP/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry 15 --retry-delay 2 --retry-connrefused "$ASPNETCORE_URLS/healthz"
+          python3 tests/launch/check.py
+          dotnet test --no-build --configuration Release -p:RunPostgresIntegration=true
 
   frontend-build:
     runs-on: ubuntu-latest
@@ -39,7 +76,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: 24

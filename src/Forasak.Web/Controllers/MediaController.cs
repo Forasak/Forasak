@@ -32,7 +32,8 @@ public sealed class MediaController(ForasakDbContext db, IMediaStorage storage, 
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    [RequestSizeLimit(MaxPdfBytes)]
+    [RequestSizeLimit(MaxPdfBytes + 65536)]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("media-upload")]
     public async Task<IActionResult> Upload(IFormFile file, [FromForm] string altAr, [FromForm] string altEn, CancellationToken ct)
     {
         if (file.Length <= 0 || !Allowed.TryGetValue(file.ContentType, out var extension))

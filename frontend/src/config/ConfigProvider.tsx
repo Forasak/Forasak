@@ -34,7 +34,7 @@ async function fetchPublished(etag?: string) {
     if (preview) return { unchanged: false as const, etag: null, value: defaultSiteConfiguration };
     const response = await fetch(`${apiBase}/api/v1/site-config`, {
         headers,
-        cache: "no-cache",
+        cache: "no-cache", signal: AbortSignal.timeout(12000),
     });
     if (response.status === 304) return { unchanged: true as const };
     if (!response.ok)
@@ -50,12 +50,12 @@ async function writeConfiguration(
     path: "draft" | "publish",
     config: SiteConfiguration,
 ) {
-    const csrfResponse = await fetch(`${apiBase}/api/v1/auth/csrf`, { credentials: "include" });
+    const csrfResponse = await fetch(`${apiBase}/api/v1/auth/csrf`, { credentials: "include",signal:AbortSignal.timeout(12000) });
     const csrf = (await csrfResponse.json()) as { token: string };
     const response = await fetch(
         `${apiBase}/api/v1/admin/site-config/${path}`,
         {
-            method: "POST",
+            method: "POST", signal: AbortSignal.timeout(30000),
             credentials: "include",
             headers: {
                 "Content-Type": "application/json",
@@ -75,7 +75,10 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
     const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
     const etag = useRef<string | undefined>(undefined);
 
+    const loading=useRef(false);
     const refresh = useCallback(async () => {
+        if (loading.current) return;
+        loading.current=true;
         try {
             const result = await fetchPublished(etag.current);
             setApiAvailable(true);
@@ -86,14 +89,14 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
             }
         } catch {
             setApiAvailable(false);
-        }
+        } finally { loading.current=false; }
     }, []);
 
     useEffect(() => {
         void refresh();
         const onFocus = () => void refresh();
         window.addEventListener("focus", onFocus);
-        const timer = window.setInterval(() => void refresh(), 30000);
+        const timer = window.setInterval(() => { if (!preview && !document.hidden) void refresh(); }, 30000);
         return () => {
             window.removeEventListener("focus", onFocus);
             window.clearInterval(timer);

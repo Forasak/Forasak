@@ -55,7 +55,13 @@ public sealed class SmtpEmailSender(IConfiguration configuration, ILogger<SmtpEm
         };
         try
         {
-            await smtp.SendMailAsync(mail, cancellationToken);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(15));
+            await smtp.SendMailAsync(mail, timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new SmtpException("SMTP delivery timed out.");
         }
         catch (Exception exception) when (exception is SmtpException or InvalidOperationException)
         {
@@ -101,7 +107,13 @@ public sealed class SmtpEmailSender(IConfiguration configuration, ILogger<SmtpEm
         };
         try
         {
-            await smtp.SendMailAsync(mail, cancellationToken);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(15));
+            await smtp.SendMailAsync(mail, timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new SmtpException("SMTP delivery timed out.");
         }
         catch (Exception exception) when (exception is SmtpException or InvalidOperationException)
         {

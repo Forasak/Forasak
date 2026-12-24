@@ -40,7 +40,7 @@ function AdminLogin({ lang, onAuthenticated }: { lang: "ar" | "en"; onAuthentica
                     if (preview) return;
                     const form = new FormData(event.currentTarget);
                     setBusy(true); setError("");
-                    try { await apiServices.login(String(form.get("email")), String(form.get("password"))); sessionStorage.setItem("forasak.admin.authenticated", "1"); onAuthenticated(); navigate(`/admin?lang=${lang}`); }
+                    try { await apiServices.login(String(form.get("email")), String(form.get("password")));  onAuthenticated(); navigate(`/admin?lang=${lang}`); }
                     catch (reason) { setError(localizedApiError(reason, lang)); }
                     finally { setBusy(false); }
                 }}
@@ -126,7 +126,7 @@ function SubscribeModal({
                                 studyStatus: String(form.get("studyStatus") ?? "") || undefined,
                                 discoverySource: String(form.get("discoverySource") ?? "") || undefined,
                             });
-                            localStorage.setItem("forasak.subscription.subscribed", "1");
+
                             setSent(true);
                         } catch (submissionError) {
                             setError(localizedApiError(submissionError, lang));
@@ -278,15 +278,15 @@ function AppRouter() {
         void apiServices.me()
             .then(() => {
                 if(!current)return;
-                sessionStorage.setItem("forasak.admin.authenticated", "1");
+
                 setAuthState("authenticated");
             })
             .catch(() => {
                 if(!current)return;
-                sessionStorage.removeItem("forasak.admin.authenticated");
+
                 setAuthState("anonymous");
             });
-        const expired=()=>{sessionStorage.removeItem("forasak.admin.authenticated");setAuthState("anonymous")};
+        const expired=()=>{setAuthState("anonymous")};
         window.addEventListener("forasak:expired",expired);
         return ()=>{current=false;window.removeEventListener("forasak:expired",expired)};
     }, [protectedPage]);

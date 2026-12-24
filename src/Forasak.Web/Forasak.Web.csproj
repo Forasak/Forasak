@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <Content Remove="wwwroot/uploads/**/*" />
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
     <EmbeddedResource Include="../../frontend/src/journey.json" LogicalName="journey.json" />
     <EmbeddedResource Include="../../frontend/src/discovery.json" LogicalName="routes.json" />
     <Content Include="../../frontend/dist/**/*" Link="Client/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
