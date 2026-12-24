@@ -1,3 +1,4 @@
+import {homeCopy} from "../../config/home";
 import { experience } from "../../journey.json";
 import { Link } from "react-router-dom";
 import type { Lang } from "../../types";
@@ -12,7 +13,7 @@ export function Experience({ lang }: { lang: Lang }) {
     const ar = lang === "ar";
     const ref = useRef<HTMLDivElement>(null);
     const {
-        config: { motion },
+        config: { motion,home },
     } = useSiteConfig();
     const reduced = useReducedMotion();
     useLayoutEffect(() => {
@@ -47,7 +48,7 @@ export function Experience({ lang }: { lang: Lang }) {
                 </h1>
                 <p>{experience[0][ar ? 0 : 1]}</p>
             </header>
-            <Bridge lang={lang} />
+            <Bridge lang={lang} image={home?.images?.bridge} words={key=>(home?.copy?.[key]??homeCopy[key])[lang]} />
             <section>
                 <h2>
                     {ar

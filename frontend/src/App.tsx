@@ -12,9 +12,9 @@ import {
     useNavigate,
 } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Mail, Send, Star } from "lucide-react";
-import { AdminShell, Button, Modal, PublicShell, useLang } from "./components";
+import { AdminShell, mediaSrc, Button, Modal, PublicShell, useLang } from "./components";
 import { apiServices, localizedApiError } from "./services";
-import { ConfigProvider } from "./config/ConfigProvider";
+import { ConfigProvider, useSiteConfig } from "./config/ConfigProvider";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 
 const PublicRoutes = lazy(async () => ({ default: (await import("./pages")).PublicRoutes }));
@@ -28,6 +28,7 @@ const AdminCategories = lazy(async () => ({ default: (await import("./pages")).A
 const AdminGeneric = lazy(async () => ({ default: (await import("./pages")).AdminGeneric }));
 
 function AdminLogin({ lang, onAuthenticated }: { lang: "ar" | "en"; onAuthenticated: () => void }) {
+    const logo = useSiteConfig().config.branding.logoUrl;
     const navigate = useNavigate();
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
@@ -45,7 +46,7 @@ function AdminLogin({ lang, onAuthenticated }: { lang: "ar" | "en"; onAuthentica
                 }}
                 className="w-full max-w-md rounded-[32px] bg-white p-7 shadow-xl sm:p-10"
             >
-                <img src={root+"/media/logo.webp"} width="68" height="68" className="mb-6 rounded-2xl" alt="Forasak"/>
+                {logo && <img src={mediaSrc(logo,"logo.webp")} width="68" height="68" className="mb-6 rounded-2xl" alt="Forasak"/>}
                 <p className="text-sm font-extrabold uppercase tracking-[.18em] text-[var(--brand-deep)]">
                     {lang === "ar" ? "إدارة فرصك" : "Forasak administration"}
                 </p>
@@ -289,22 +290,6 @@ function AppRouter() {
         window.addEventListener("forasak:expired",expired);
         return ()=>{current=false;window.removeEventListener("forasak:expired",expired)};
     }, [protectedPage]);
-    useEffect(() => {
-        if (preview || isAdmin || modal || location.pathname==="/privacy") return;
-        const suppression = Number(localStorage.getItem("forasak.subscription.dismissedUntil") ?? 0);
-        if (localStorage.getItem("forasak.subscription.subscribed")==="1" || suppression > Date.now() || sessionStorage.getItem("forasak.subscription.prompted") === "1") return;
-        const prompt = () => {
-            const playing = Array.from(document.querySelectorAll("video")).some(video => !video.paused);
-            if (document.hidden || playing || document.querySelector('[role="dialog"],iframe[src*="youtube"]') || document.activeElement?.matches("input,select,textarea,[contenteditable=true]")) {
-                timer=window.setTimeout(prompt,2000);
-                return;
-            }
-            sessionStorage.setItem("forasak.subscription.prompted", "1");
-            setModal("subscribe");
-        };
-        let timer=window.setTimeout(prompt,6500);
-        return () => window.clearTimeout(timer);
-    }, [isAdmin,modal,location.pathname]);
     if (isAdmin)
         return (
             <>
@@ -361,10 +346,7 @@ function AppRouter() {
             </Routes>
             </Suspense>
             {modal === "subscribe" && (
-                <SubscribeModal lang={lang} onClose={() => {
-                    if (localStorage.getItem("forasak.subscription.subscribed") !== "1") localStorage.setItem("forasak.subscription.dismissedUntil", String(Date.now() + 7 * 24 * 60 * 60 * 1000));
-                    setModal(null);
-                }} />
+                <SubscribeModal lang={lang} onClose={() => setModal(null)} />
             )}
             {modal === "feedback" && (
                 <FeedbackModal lang={lang} onClose={() => setModal(null)} />

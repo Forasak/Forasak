@@ -1,3 +1,4 @@
+import { normalizeHome,type HomeSettings } from "./home";
 export type MotionPreset =
   "off" | "minimal" | "subtle" | "balanced" | "expressive";
 export type LinkTarget = "_self" | "_blank";
@@ -33,6 +34,7 @@ export interface CommunicationChannelConfig {
 }
 
 export interface SiteConfiguration {
+  home?: HomeSettings;
   schemaVersion: 1;
   revision: number;
   branding: {
@@ -292,6 +294,7 @@ export function mergeSiteConfiguration(
   return {
     ...structuredClone(defaultSiteConfiguration),
     ...input,
+    home:input.home && normalizeHome(input.home),
     branding: { ...defaultSiteConfiguration.branding, ...input.branding },
     theme: { ...defaultSiteConfiguration.theme, ...input.theme },
     typography: { ...defaultSiteConfiguration.typography, ...input.typography },
@@ -338,6 +341,12 @@ export function mergeSiteConfiguration(
 
 export function validateSiteConfiguration(config: SiteConfiguration): string[] {
   const errors: string[] = [];
+  const blocks=config.home?.sections ?? [];
+  if(blocks.some(({custom})=>custom && (!custom.title.ar.trim()||!custom.title.en.trim())))
+    errors.push("أدخل عنوان القسم باللغتين / Add both section titles");
+  const photos=[config.branding.logoUrl,config.home?.image,...Object.values(config.home?.images??{}),...blocks.map(x=>x.custom?.image)];
+  if(photos.some(url=>url && !/^(https:\/\/[^\s/]+|\/(media|uploads)\/)/i.test(url)))
+    errors.push("رابط صورة غير صالح / Use HTTPS or a local image");
   const hex = /^#[0-9a-f]{6}$/i;
   for (const [name, value] of Object.entries(config.theme)) {
     if (!hex.test(value))

@@ -9,7 +9,7 @@ public interface IEmailSender
 {
     public bool IsConfigured { get; }
     public Task SendInquiryAsync(string name, string email, string? subject, string message, string kind, CancellationToken cancellationToken);
-    public Task SendMessageAsync(string recipient, string subject, string htmlBody, string textBody, CancellationToken cancellationToken);
+    public Task SendMessageAsync(string recipient, string subject, string htmlBody, string textBody, CancellationToken cancellationToken, string? unsubscribe = null);
 }
 
 public sealed class EmailNotConfiguredException : InvalidOperationException
@@ -40,7 +40,7 @@ public sealed class SmtpEmailSender(IConfiguration configuration, ILogger<SmtpEm
             throw new InvalidOperationException("Email header values are invalid.");
         }
         cancellationToken.ThrowIfCancellationRequested();
-        using var mail = new MailMessage(new MailAddress(From!), new MailAddress(To!))
+        using var mail = new MailMessage(new MailAddress(From!, "Forasak"), new MailAddress(To!))
         {
             Subject = $"Forasak {kind} inquiry{(string.IsNullOrWhiteSpace(subject) ? string.Empty : $": {subject.Trim()}")}",
             Body = $"Name / الاسم: {name}\nEmail / البريد: {email}\nType / النوع: {kind}\n\n{message}",
@@ -64,7 +64,7 @@ public sealed class SmtpEmailSender(IConfiguration configuration, ILogger<SmtpEm
         }
     }
 
-    public async Task SendMessageAsync(string recipient, string subject, string htmlBody, string textBody, CancellationToken cancellationToken)
+    public async Task SendMessageAsync(string recipient, string subject, string htmlBody, string textBody, CancellationToken cancellationToken, string? unsubscribe = null)
     {
         if (!SmtpConfigured || !IsSafeAddress(recipient) || ContainsHeaderBreak(subject))
         {
@@ -72,12 +72,20 @@ public sealed class SmtpEmailSender(IConfiguration configuration, ILogger<SmtpEm
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        using var mail = new MailMessage(new MailAddress(From!), new MailAddress(recipient))
+        using var mail = new MailMessage(new MailAddress(From!, "Forasak"), new MailAddress(recipient))
         {
             Subject = subject.Trim(),
             Body = textBody,
             IsBodyHtml = false,
         };
+        if (unsubscribe is not null)
+        {
+            if (ContainsHeaderBreak(unsubscribe)) { throw new InvalidOperationException("Invalid unsubscribe URL."); }
+            mail.Headers.Add("List-Unsubscribe", $"<{unsubscribe}>");
+            mail.Headers.Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+            mail.Body += "\n\nإلغاء الاشتراك | Unsubscribe: " + unsubscribe;
+            htmlBody += $"<p dir='rtl' style='text-align:center'><a href='{WebUtility.HtmlEncode(unsubscribe)}'>إلغاء الاشتراك | Unsubscribe</a></p>";
+        }
         var view = AlternateView.CreateAlternateViewFromString(htmlBody, System.Text.Encoding.UTF8, "text/html");
         mail.AlternateViews.Add(view);
         if (htmlBody.Contains("cid:forasak-logo", StringComparison.Ordinal))

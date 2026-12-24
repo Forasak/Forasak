@@ -61,7 +61,16 @@ else
 }
 builder.Services.AddScoped<OpenGraphImageService>();
 builder.Services.AddSingleton<MediaOptimizationService>();
-builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.AddSingleton<SubscriptionLinks>();
+var useMailApp = string.Equals(builder.Configuration["Email:Provider"], "AppsScript", StringComparison.OrdinalIgnoreCase);
+if (useMailApp)
+{
+    builder.Services.AddHttpClient<IEmailSender, AppsScriptEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(22));
+}
+else
+{
+    builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+}
 builder.Services.AddScoped<AdminAuditMiddleware>();
 builder.Services.AddHealthChecks().AddDbContextCheck<ForasakDbContext>("database");
 var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
@@ -83,6 +92,18 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    using var startup = app.Services.CreateScope();
+    if (!startup.ServiceProvider.GetRequiredService<IEmailSender>().IsConfigured ||
+        (!useMailApp && string.Equals(builder.Configuration["Email:UseSsl"], "false", StringComparison.OrdinalIgnoreCase)) ||
+        (useMailApp && !Uri.TryCreate(builder.Configuration["Email:BrandImageUrl"], UriKind.Absolute, out _)) ||
+        !Uri.TryCreate(builder.Configuration["Email:PublicApiUrl"], UriKind.Absolute, out var origin) || origin.Scheme != "https")
+    {
+        throw new InvalidOperationException("Configure the selected email provider, brand image, inbox and HTTPS Email:PublicApiUrl before production startup.");
+    }
+}
 
 if (args.Contains("--reconcile-admin-password", StringComparer.OrdinalIgnoreCase))
 {

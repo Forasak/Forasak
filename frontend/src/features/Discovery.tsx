@@ -14,7 +14,7 @@ export function Discovery({
     const { pathname, search } = useLocation();
     const lang = useLang();
     const {
-        config: { seo },
+        config: { seo, home, branding },
     } = useSiteConfig();
     const homeTitle =
         pathname === "/" &&
@@ -50,11 +50,16 @@ export function Discovery({
         const url = base + (en ? "?lang=en" : "");
         const image = new URL(
             mediaSrc(
-                detail?.image,
+                detail?.image || (pathname === "/" ? home?.image : pathname === "/about" ? home?.images?.about : undefined),
                 pathname === "/" ? "community.webp" : "bridge.webp",
             ),
             location.origin,
         ).href;
+        const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+        if (icon) {
+            if (branding.logoUrl) icon.href=mediaSrc(branding.logoUrl,"logo.webp");
+            else icon.removeAttribute("href");
+        }
         document.title = title;
         const tags: Record<string, string> = {
             description,
@@ -108,7 +113,7 @@ export function Discovery({
                     name: "Forasak",
                     alternateName: "فرصك",
                     url: location.origin + root + "/",
-                    logo: location.origin + root + "/media/logo.webp",
+                    logo: branding.logoUrl ? new URL(mediaSrc(branding.logoUrl,"logo.webp"),location.origin).href : undefined,
                 },
                 {
                     "@type": "WebSite",
@@ -139,7 +144,7 @@ export function Discovery({
         pathname,
         search,
         lang,
-        homeTitle,
+        homeTitle,home,branding.logoUrl,
         homeSummary,
         detail?.title,
         detail?.image,

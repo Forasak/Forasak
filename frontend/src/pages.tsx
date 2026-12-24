@@ -1,3 +1,6 @@
+import {CustomSection} from "./features/landing/CustomSection";
+import {HomeEditor} from "./features/administration/HomeEditor";
+import {defaultHome,normalizeHome,homeCopy} from "./config/home";
 import { root, routePath } from "./hosting";
 import {Discovery} from "./features/Discovery";
 import {Experience} from "./features/landing/Experience";
@@ -16,6 +19,7 @@ import {
     Mail,
     Play,
     Search,
+    Share2,
     Send,
     Users,
     X,
@@ -87,39 +91,34 @@ function Home({ lang, onSubscribe }: { lang: Lang; onSubscribe: () => void }) {
     return <ReferenceLanding lang={lang} onSubscribe={onSubscribe} />;
 }
 
+function usePageText(lang:Lang){
+ const overrides=useSiteConfig().config.home?.copy;
+ return (key:string)=>(overrides?.[key]??homeCopy[key])[lang];
+}
+
 function About({ lang }: { lang: Lang }) {
+    const pageText=usePageText(lang);
+    const image=useSiteConfig().config.home?.images?.about ?? "/media/community.webp";
     return (
         <>
             <PageIntro
-                eyebrow={copy(lang, "عن فرصك", "About Forasak")}
-                title={copy(
-                    lang,
-                    "نعرفك بنفسك وبالفرص التي تناسبك.",
-                    "Understand yourself and the opportunities that fit you.",
-                )}
-                description={copy(
-                    lang,
-                    "فُرصك مجتمع شبابي تطوعي يساعد الشباب على فهم أنفسهم، البحث عن الفرص، التقديم لها، والتميّز فيها.",
-                    "Forasak is a volunteer youth community helping young people understand themselves, find opportunities, apply well and excel in them.",
-                )}
+                eyebrow={pageText("About1")}
+                title={pageText("About2")}
+                description={pageText("About3")}
             />
             <section className="mx-auto grid max-w-7xl gap-12 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-2 lg:items-center">
-                <Reveal>
+                {image && <Reveal>
                     <img
-                        src={root+"/media/community.webp"}
+                        src={mediaSrc(image,"community.webp")}
                         alt=""
                         className="aspect-[4/3] w-full rounded-[32px] object-cover shadow-xl"
                     />
-                </Reveal>
+                </Reveal>}
                 <Reveal delay={100}>
                     <SectionHeading
-                        eyebrow={copy(lang, "فلسفتنا", "Our approach")}
-                        title={copy(lang, "أربع محطات في رحلة الفرصة.", "Four stages in an opportunity journey.")}
-                        description={copy(
-                            lang,
-                            "من فهم الذات إلى بناء شبكة قوية، نقدّم إرشادًا عمليًا يناسب الرحلة كاملة.",
-                            "From self-understanding to building a strong network, we provide practical guidance for the whole journey.",
-                        )}
+                        eyebrow={pageText("About4")}
+                        title={pageText("About5")}
+                        description={pageText("About6")}
                     />
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="contrast-surface rounded-2xl bg-[var(--surface-mint)] p-5">
@@ -127,7 +126,7 @@ function About({ lang }: { lang: Lang }) {
                                 01
                             </p>
                             <p className="mt-2 font-bold">
-                                {copy(lang, "افهم نفسك", "Understand yourself")}
+                                {pageText("About7")}
                             </p>
                         </div>
                         <div className="contrast-surface rounded-2xl bg-[#fff5df] p-5">
@@ -135,58 +134,52 @@ function About({ lang }: { lang: Lang }) {
                                 02
                             </p>
                             <p className="mt-2 font-bold">
-                                {copy(lang, "ابحث عن الفرص", "Search for opportunities")}
+                                {pageText("About8")}
                             </p>
                         </div>
                         <div className="contrast-surface rounded-2xl bg-[#ffeded] p-5">
                             <p className="text-3xl font-extrabold text-[#ad4044]">03</p>
-                            <p className="mt-2 font-bold">{copy(lang, "قدّم نفسك", "Apply well")}</p>
+                            <p className="mt-2 font-bold">{pageText("About9")}</p>
                         </div>
                         <div className="contrast-surface rounded-2xl bg-[#e8edf6] p-5">
                             <p className="text-3xl font-extrabold text-[var(--brand-navy)]">04</p>
-                            <p className="mt-2 font-bold">{copy(lang, "تميّز وتواصل", "Excel and connect")}</p>
+                            <p className="mt-2 font-bold">{pageText("About10")}</p>
                         </div>
                     </div>
                 </Reveal>
             </section>
             <section className="audiences">
-                <h2>{copy(lang,"لمن نبني الجسر؟","Who crosses the bridge?")}</h2>
-                <p>{copy(lang,"نريد أن يصل الشباب العربي إلى المعرفة التي يحتاجها لاختيار فرص التعليم والعمل، بلغتهم. نحول الأسئلة المتكررة عن الاستعداد والتقديم إلى جلسات وأدلة يمكن الرجوع إليها.","We want Arab youth to find the knowledge they need to choose education and work opportunities in their own language. We turn common questions about applications into sessions and reusable guides.")}</p>
+                <h2>{pageText("About11")}</h2>
+                <p>{pageText("About12")}</p>
                 <ul>{[
                     ["الشباب","Young people","حدّد هدفك وجرّب مهارة قبل أن تختار الفرصة.","Choose a goal and practise a skill before applying."],
                     ["الأهل","Families","ساعد ابنك أو ابنتك على مقارنة الخيارات وطرح الأسئلة.","Help a young person compare options and ask questions."],
                     ["المؤسسات التعليمية","Educational institutions","شارك موارد عملية مع طلابك وتواصل معنا للتعاون.","Share resources with your students and contact us to collaborate."],
                     ["مقدّمو الفرص والداعمون","Opportunity providers and supporters","شارك خبرتك أو اقترح فرصة تنمّي مهارات الشباب.","Contribute your expertise or suggest an opportunity for young people."]
                 ].map(([ar,en,a,e],i)=><li key={en}><b>0{i+1}</b><div><h3>{copy(lang,ar,en)}</h3><p>{copy(lang,a,e)}</p></div></li>)}</ul>
-                <Link to={`/contact?lang=${lang}`}>{copy(lang,"تواصل مع الفريق","Contact our team")} ↗</Link>
+                <Link to={`/contact?lang=${lang}`}>{pageText("About13")} ↗</Link>
             </section>
         </>
     );
 }
 
 function Team({ lang }: { lang: Lang }) {
+    const pageText=usePageText(lang);
     const request = useResource(apiServices.listTeam);
     const members = request.value ?? [];
     return (
         <>
             <PageIntro
-                eyebrow={copy(lang, "الفريق", "The team")}
-                title={copy(
-                    lang,
-                    "أشخاص يبنون المساحة معك.",
-                    "People building the space with you.",
-                )}
-                description={copy(
-                    lang,
-                    "تعرّف على أعضاء الفريق المنشورين.",
-                    "Meet the published Forasak team members.",
-                )}
+                eyebrow={pageText("Team1")}
+                title={pageText("Team2")}
+                description={pageText("Team3")}
             />
             <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28">
             <RemoteState lang={lang} request={request} empty={!members.length} />
                 <div className="grid gap-5 md:grid-cols-3">
                     {members.map((member, index) => (
                         <Reveal key={member.id} delay={index * 80}>
+                            <div className="relative">
                             <Link
                                 to={`/team/${member.id}?lang=${lang}`}
                                 className="group block rounded-[28px] bg-white p-5 shadow-[0_10px_35px_rgba(27,38,59,.06)] transition hover:-translate-y-1 hover:shadow-xl"
@@ -206,10 +199,12 @@ function Team({ lang }: { lang: Lang }) {
                                     {pick(member.summary, lang)}
                                 </p>
                                 <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[var(--brand-deep)]">
-                                    {copy(lang, "عرض الملف", "View profile")}{" "}
+                                    {pageText("Team4")}{" "}
                                     <ArrowLeft size={16} />
                                 </span>
                             </Link>
+                            <ShareActions lang={lang} label={pick(member.title,lang)} path={root+"/team/"+encodeURIComponent(member.id)+"?lang="+lang} />
+                            </div>
                         </Reveal>
                     ))}
                 </div>
@@ -219,6 +214,7 @@ function Team({ lang }: { lang: Lang }) {
 }
 
 function ContentHub({ lang }: { lang: Lang }) {
+    const pageText=usePageText(lang);
     const [searchParams, setSearchParams] = useSearchParams();
     const selected = searchParams.get("filter") ?? "all";
     const query = searchParams.get("q") ?? "";
@@ -230,17 +226,9 @@ function ContentHub({ lang }: { lang: Lang }) {
     return (
         <>
             <PageIntro
-                eyebrow={copy(lang, "مكتبة فرصك", "Forasak hub")}
-                title={copy(
-                    lang,
-                    "تعلم شيئًا يقربك من هدفك.",
-                    "Learn something that moves you closer.",
-                )}
-                description={copy(
-                    lang,
-                    "جلسات، ورش، كورسات، ومقالات مصممة لتصبح خطوتك التالية أسهل.",
-                    "Sessions, workshops, courses, and articles designed to make your next step easier.",
-                )}
+                eyebrow={pageText("ContentHub1")}
+                title={pageText("ContentHub2")}
+                description={pageText("ContentHub3")}
             />
             <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-24">
                 <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -253,7 +241,7 @@ function ContentHub({ lang }: { lang: Lang }) {
                             className={`rounded-full px-4 py-2 text-sm font-bold transition ${selected === "all" ? "bg-[var(--brand-navy)] text-white" : "bg-white text-[var(--ink-muted)] hover:bg-[var(--surface-mint)]"}`}
                         >
                             <Filter size={14} className="me-1 inline" />
-                            {copy(lang, "الكل", "All")}
+                            {pageText("ContentHub4")}
                         </button>
                         {categories.map((category) => (
                             <button
@@ -286,11 +274,7 @@ function ContentHub({ lang }: { lang: Lang }) {
                             value={value}
                             onChange={(event) => setValue(event.target.value)}
                             className="min-w-0 flex-1 bg-transparent px-3 text-sm outline-none"
-                            placeholder={copy(
-                                lang,
-                                "ابحث في المحتوى",
-                                "Search the hub",
-                            )}
+                            placeholder={pageText("ContentHub5")}
                             aria-label={copy(lang,"بحث","Search")}
                         />
                         <button
@@ -316,16 +300,8 @@ function ContentHub({ lang }: { lang: Lang }) {
                 <RemoteState lang={lang} request={request} />
                 {request.value && !items.length && (
                     <EmptyState
-                        title={copy(
-                            lang,
-                            "لا توجد نتائج بعد",
-                            "No results yet",
-                        )}
-                        description={copy(
-                            lang,
-                            "جرّب تصنيفًا أو كلمة بحث مختلفة.",
-                            "Try another category or search term.",
-                        )}
+                        title={pageText("ContentHub6")}
+                        description={pageText("ContentHub7")}
                     />
                 )}
             </section>
@@ -418,22 +394,15 @@ function Detail({ lang, item }: { lang: Lang; item: ContentItem }) {
 }
 
 function News({ lang }: { lang: Lang }) {
+    const pageText=usePageText(lang);
     const request = useResource(apiServices.listNews);
     const items = request.value ?? [];
     return (
         <>
             <PageIntro
-                eyebrow={copy(lang, "آخر الأخبار", "News")}
-                title={copy(
-                    lang,
-                    "ما يحدث حول فرصك.",
-                    "What is happening around Forasak.",
-                )}
-                description={copy(
-                    lang,
-                    "إعلانات المجتمع، تحديثات المكتبة، واللحظات التي تستحق أن نشاركها.",
-                    "Community announcements, library updates, and moments worth sharing.",
-                )}
+                eyebrow={pageText("News1")}
+                title={pageText("News2")}
+                description={pageText("News3")}
             />
             <RemoteState lang={lang} request={request} empty={!items.length} />
             <ListingGrid lang={lang} items={items} kind="news" />
@@ -441,22 +410,15 @@ function News({ lang }: { lang: Lang }) {
     );
 }
 function Stories({ lang }: { lang: Lang }) {
+    const pageText=usePageText(lang);
     const request = useResource(apiServices.listStories);
     const items = request.value ?? [];
     return (
         <>
             <PageIntro
-                eyebrow={copy(lang, "قصصنا", "Stories")}
-                title={copy(
-                    lang,
-                    "كل خطوة لها قصة.",
-                    "Every step has a story.",
-                )}
-                description={copy(
-                    lang,
-                    "قصص توضيحية عن التعلم، التجربة، وتحويل الفكرة إلى خطوة.",
-                    "Illustrative stories about learning, trying, and turning ideas into steps.",
-                )}
+                eyebrow={pageText("Stories1")}
+                title={pageText("Stories2")}
+                description={pageText("Stories3")}
             />
             <RemoteState lang={lang} request={request} empty={!items.length} />
             <ListingGrid lang={lang} items={items} kind="stories" />
@@ -490,32 +452,34 @@ function ListingGrid({
     );
 }
 
-function ShareActions({ lang, label }: { lang: Lang; label: string }) {
-    const [copied, setCopied] = useState(false);
-    const share = async () => {
-        const url = window.location.href.split("?")[0];
-        if (navigator.share) {
-            await navigator.share({ title: label, text: label, url });
-        } else {
-            await navigator.clipboard?.writeText(url);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1800);
+function ShareActions({lang, label, path}: {lang: Lang; label: string; path?: string}) {
+    const [notice, setNotice] = useState("");
+    const url = new URL(path ?? window.location.href, location.origin).href;
+    const copyLink = async () => {
+        try {
+            await navigator.clipboard.writeText(url);
+            setNotice(copy(lang,"تم نسخ الرابط","Link copied"));
+            window.setTimeout(() => setNotice(""), 2200);
+        } catch {
+            window.prompt(copy(lang,"انسخ الرابط","Copy link"),url);
         }
     };
-    return (
-        <div className="mt-6 flex flex-wrap gap-3">
-            <Button type="button" variant="outline" onClick={share}>
-                {lang === "ar" ? "مشاركة" : "Share"} <ArrowUpRight size={16} />
-            </Button>
-            <Button type="button" variant="ghost" onClick={async () => {
-                await navigator.clipboard?.writeText(window.location.href.split("?")[0]);
-                setCopied(true);
-                window.setTimeout(() => setCopied(false), 1800);
-            }}>
-                {copied ? (lang === "ar" ? "تم النسخ" : "Copied") : (lang === "ar" ? "نسخ الرابط" : "Copy link")}
-            </Button>
-        </div>
-    );
+    const share = async () => {
+        try {
+            if (navigator.share) await navigator.share({title:label,text:label,url});
+            else await copyLink();
+        } catch (error) {
+            if (!(error instanceof DOMException && error.name === "AbortError")) await copyLink();
+        }
+    };
+    const title = copy(lang,"مشاركة","Share");
+    return <div className={path ? "profile-share" : "mt-6 flex flex-wrap items-center gap-3"}>
+        <button type="button" className="share-action" aria-label={title+" "+label} onClick={share}>
+            <Share2 size={18} aria-hidden="true" />{!path && title}
+        </button>
+        {!path && <Button type="button" variant="ghost" onClick={copyLink}>{copy(lang,"نسخ الرابط","Copy link")}</Button>}
+        <span role="status">{notice}</span>
+    </div>;
 }
 
 function SeoMeta(detail: { title: string; description: string; image?: string }) {
@@ -577,6 +541,7 @@ function ArticleDetail({
 }
 
 function Contact({ lang }: { lang: Lang }) {
+    const pageText=usePageText(lang);
     const [sent, setSent] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -597,34 +562,22 @@ function Contact({ lang }: { lang: Lang }) {
     return (
         <>
             <PageIntro
-                eyebrow={copy(lang, "تواصل معنا", "Contact")}
-                title={copy(lang, "نحن نسمعك.", "We are listening.")}
-                description={copy(
-                    lang,
-                    "سؤال، فكرة، أو ملاحظة؟ اترك رسالة وسنعود إليك عبر القنوات المناسبة.",
-                    "A question, idea, or note? Leave a message and we will follow up through the right channel.",
-                )}
+                eyebrow={pageText("Contact1")}
+                title={pageText("Contact2")}
+                description={pageText("Contact3")}
             />
             <section className="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[.7fr_1.3fr]">
                 <Reveal>
                     <div className="rounded-[28px] bg-[var(--brand-navy)] p-7 text-white sm:p-9">
                         <Mail className="text-[var(--brand-turquoise)]" />
                         <h2 className="mt-6 text-2xl font-extrabold">
-                            {copy(
-                                lang,
-                                "خلّينا نبدأ حوارًا.",
-                                "Let’s start a conversation.",
-                            )}
+                            {pageText("Contact4")}
                         </h2>
                         <p className="mt-4 leading-8 text-white/70">
                             forasak.eg@gmail.com
                         </p>
                         <p className="mt-2 leading-8 text-white/70">
-                            {copy(
-                                lang,
-                                "نرد خلال أيام العمل.",
-                                "We reply during working days.",
-                            )}
+                            {pageText("Contact5")}
                         </p>
                     </div>
                 </Reveal>
@@ -640,25 +593,17 @@ function Contact({ lang }: { lang: Lang }) {
                                     size={44}
                                 />
                                 <h2 className="mt-4 text-2xl font-extrabold">
-                                    {copy(
-                                        lang,
-                                        "وصلت رسالتك.",
-                                        "Your message is in.",
-                                    )}
+                                    {pageText("Contact6")}
                                 </h2>
                                 <p className="mt-2 text-[var(--ink-muted)]">
-                                    {copy(
-                                        lang,
-                                        "شكرًا لمشاركتك.",
-                                        "Thanks for reaching out.",
-                                    )}
+                                    {pageText("Contact7")}
                                 </p>
                             </div>
                         ) : (
                             <>
                                 <div className="grid gap-5 sm:grid-cols-2">
                                     <label className="grid gap-2 text-sm font-bold">
-                                        {copy(lang, "الاسم", "Name")}
+                                        {pageText("Contact8")}
                                         <input
                                             name="name"
                                             required
@@ -666,11 +611,7 @@ function Contact({ lang }: { lang: Lang }) {
                                         />
                                     </label>
                                     <label className="grid gap-2 text-sm font-bold">
-                                        {copy(
-                                            lang,
-                                            "البريد الإلكتروني",
-                                            "Email",
-                                        )}
+                                        {pageText("Contact9")}
                                         <input
                                             name="email"
                                             required
@@ -680,7 +621,7 @@ function Contact({ lang }: { lang: Lang }) {
                                     </label>
                                 </div>
                                 <label className="mt-5 grid gap-2 text-sm font-bold">
-                                    {copy(lang, "الموضوع", "Subject")}
+                                    {pageText("Contact10")}
                                     <input
                                         name="subject"
                                         required
@@ -688,7 +629,7 @@ function Contact({ lang }: { lang: Lang }) {
                                     />
                                 </label>
                                 <label className="mt-5 grid gap-2 text-sm font-bold">
-                                    {copy(lang, "رسالتك", "Message")}
+                                    {pageText("Contact11")}
                                     <textarea
                                         name="message"
                                         required
@@ -704,11 +645,7 @@ function Contact({ lang }: { lang: Lang }) {
                                 >
                                     {busy
                                         ? "..."
-                                        : copy(
-                                              lang,
-                                              "إرسال الرسالة",
-                                              "Send message",
-                                          )}{" "}
+                                        : pageText("Contact12")}{" "}
                                     <Send size={17} />
                                 </Button>
                             </>
@@ -721,6 +658,7 @@ function Contact({ lang }: { lang: Lang }) {
 }
 
 function Support({ lang }: { lang: Lang }) {
+    const pageText=usePageText(lang);
     const { config } = useSiteConfig();
     const [open, setOpen] = useState<number | null>(null);
     const [sent, setSent] = useState(false);
@@ -741,17 +679,9 @@ function Support({ lang }: { lang: Lang }) {
     return (
         <>
             <PageIntro
-                eyebrow={copy(lang, "الدعم", "Support")}
-                title={copy(
-                    lang,
-                    "خطوة واحدة تفصلك عن المساعدة.",
-                    "One step away from support.",
-                )}
-                description={copy(
-                    lang,
-                    "إجابات سريعة ومساحة واضحة للأسئلة الشائعة.",
-                    "Quick answers and a clear place for common questions.",
-                )}
+                eyebrow={pageText("Support1")}
+                title={pageText("Support2")}
+                description={pageText("Support3")}
             />
             <section className="mx-auto max-w-3xl px-5 py-20 sm:px-8 sm:py-28">
                 <div className="grid gap-3">
@@ -775,11 +705,7 @@ function Support({ lang }: { lang: Lang }) {
                             </button>
                             {open === index && (
                                 <p className="border-t border-slate-100 px-5 pb-5 pt-4 leading-8 text-[var(--ink-muted)]">
-                                    {copy(
-                                        lang,
-                                        "نحن نبني هذه الإجابة لتكون قصيرة، عملية، وقابلة للتطبيق فورًا.",
-                                        "We keep this answer short, practical, and easy to act on immediately.",
-                                    )}
+                                    {pageText("Support4")}
                                 </p>
                             )}
                         </div>
@@ -789,33 +715,29 @@ function Support({ lang }: { lang: Lang }) {
                     to={`/contact?lang=${lang}`}
                     className="mt-8 inline-flex items-center gap-2 font-bold text-[var(--brand-deep)]"
                 >
-                    {copy(
-                        lang,
-                        "لم تجد إجابتك؟ تواصل معنا",
-                        "Still need help? Contact us",
-                    )}{" "}
+                    {pageText("Support5")}{" "}
                     <ArrowLeft size={17} />
                 </Link>
                 <div className="mt-12 rounded-[28px] bg-white p-6 shadow-[0_10px_35px_rgba(27,38,59,.06)] sm:p-8">
-                    <h2 className="text-2xl font-extrabold">{copy(lang, "طرق الدعم والتعاون", "Support and collaboration")}</h2>
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2" aria-label={copy(lang, "تفاصيل الدعم المالي", "Financial support details")}>
+                    <h2 className="text-2xl font-extrabold">{pageText("Support6")}</h2>
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2" aria-label={pageText("Support7")}>
                         {(["bankDetails", "walletDetails"] as const).map((key) => {
                             const value = config.support[key][lang];
                             return <div key={key} className="rounded-2xl bg-[var(--surface-mint)] p-4">
-                                <p className="text-sm font-extrabold text-[var(--brand-deep)]">{key === "bankDetails" ? copy(lang, "التحويل البنكي", "Bank transfer") : copy(lang, "المحفظة الإلكترونية", "Mobile wallet")}</p>
-                                <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-[var(--ink-muted)]">{value || copy(lang, "سيتم نشر التفاصيل المعتمدة هنا بعد اعتمادها.", "Approved details will appear here once they are provided.")}</p>
+                                <p className="text-sm font-extrabold text-[var(--brand-deep)]">{key === "bankDetails" ? pageText("Support8") : pageText("Support9")}</p>
+                                <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-[var(--ink-muted)]">{value || pageText("Support10")}</p>
                             </div>;
                         })}
                     </div>
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                        {[copy(lang, "النصيحة والخبرة", "Advice and expertise"), copy(lang, "التطوع", "Volunteering"), copy(lang, "الرعاية", "Sponsorship"), copy(lang, "الشراكات", "Partnerships")].map((option) => <Link key={option} to={`/contact?lang=${lang}`} className="rounded-2xl bg-[var(--surface-mint)] p-4 font-bold text-[var(--brand-deep)] transition hover:-translate-y-0.5">{option}</Link>)}
+                        {[pageText("Support11"), pageText("Support12"), pageText("Support13"), pageText("Support14")].map((option) => <Link key={option} to={`/contact?lang=${lang}`} className="rounded-2xl bg-[var(--surface-mint)] p-4 font-bold text-[var(--brand-deep)] transition hover:-translate-y-0.5">{option}</Link>)}
                     </div>
-                    {sent ? <p className="mt-6 font-bold text-[var(--brand-deep)]">{copy(lang, "تم تسجيل طلبك بنجاح.", "Your request was recorded successfully.")}</p> : <form className="mt-6 grid gap-4" onSubmit={async (event) => { event.preventDefault(); setBusy(true); setError(""); const form = new FormData(event.currentTarget); try { await apiServices.submitInquiry("support", String(form.get("message") ?? ""), String(form.get("name") ?? ""), String(form.get("email") ?? ""), String(form.get("category") ?? "")); setSent(true); } catch (submissionError) { setError(localizedApiError(submissionError, lang)); } finally { setBusy(false); } }}>
+                    {sent ? <p className="mt-6 font-bold text-[var(--brand-deep)]">{pageText("Support15")}</p> : <form className="mt-6 grid gap-4" onSubmit={async (event) => { event.preventDefault(); setBusy(true); setError(""); const form = new FormData(event.currentTarget); try { await apiServices.submitInquiry("support", String(form.get("message") ?? ""), String(form.get("name") ?? ""), String(form.get("email") ?? ""), String(form.get("category") ?? "")); setSent(true); } catch (submissionError) { setError(localizedApiError(submissionError, lang)); } finally { setBusy(false); } }}>
                         {error && <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
-                        <div className="grid gap-4 sm:grid-cols-2"><label className="grid gap-2 text-sm font-bold">{copy(lang, "الاسم", "Name")}<input name="name" required className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4" /></label><label className="grid gap-2 text-sm font-bold">{copy(lang, "البريد الإلكتروني", "Email")}<input name="email" required type="email" className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4" /></label></div>
-                        <label className="grid gap-2 text-sm font-bold">{copy(lang, "نوع الدعم", "Support category")}<select name="category" className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4"><option>{copy(lang, "النصيحة والخبرة", "Advice and expertise")}</option><option>{copy(lang, "التطوع", "Volunteering")}</option><option>{copy(lang, "الرعاية", "Sponsorship")}</option><option>{copy(lang, "الشراكات", "Partnerships")}</option></select></label>
-                        <label className="grid gap-2 text-sm font-bold">{copy(lang, "رسالتك", "Message")}<textarea name="message" required rows={4} className="rounded-2xl border border-slate-200 bg-slate-50 p-4" /></label>
-                        <Button disabled={busy} type="submit" className="justify-self-start">{busy ? "…" : copy(lang, "إرسال الطلب", "Send request")} <Send size={16} /></Button>
+                        <div className="grid gap-4 sm:grid-cols-2"><label className="grid gap-2 text-sm font-bold">{pageText("Support16")}<input name="name" required className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4" /></label><label className="grid gap-2 text-sm font-bold">{pageText("Support17")}<input name="email" required type="email" className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4" /></label></div>
+                        <label className="grid gap-2 text-sm font-bold">{pageText("Support18")}<select name="category" className="h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4"><option>{pageText("Support19")}</option><option>{pageText("Support20")}</option><option>{pageText("Support21")}</option><option>{pageText("Support22")}</option></select></label>
+                        <label className="grid gap-2 text-sm font-bold">{pageText("Support23")}<textarea name="message" required rows={4} className="rounded-2xl border border-slate-200 bg-slate-50 p-4" /></label>
+                        <Button disabled={busy} type="submit" className="justify-self-start">{busy ? "…" : pageText("Support24")} <Send size={16} /></Button>
                     </form>}
                 </div>
             </section>
@@ -824,33 +746,22 @@ function Support({ lang }: { lang: Lang }) {
 }
 
 function Privacy({ lang }: { lang: Lang }) {
+    const pageText=usePageText(lang);
     const [unsubscribeEmail, setUnsubscribeEmail] = useState("");
     const [unsubscribeMessage, setUnsubscribeMessage] = useState("");
     const [unsubscribeBusy, setUnsubscribeBusy] = useState(false);
     return (
         <>
             <PageIntro
-                eyebrow={copy(lang, "الخصوصية", "Privacy")}
-                title={copy(
-                    lang,
-                    "بياناتك في مكانها الصحيح.",
-                    "Your data, treated with care.",
-                )}
-                description={copy(
-                    lang,
-                    "نوضح هنا كيف نتعامل مع بيانات التواصل والاشتراك والتعليقات.",
-                    "Here is how Forasak handles contact, subscription and feedback data.",
-                )}
+                eyebrow={pageText("Privacy1")}
+                title={pageText("Privacy2")}
+                description={pageText("Privacy3")}
             />
             <section className="mx-auto max-w-3xl px-5 py-20 sm:px-8 sm:py-28">
                 <div className="prose prose-slate max-w-none">
-                    <h2>{copy(lang, "البيانات والخصوصية", "Data and privacy")}</h2>
+                    <h2>{pageText("Privacy4")}</h2>
                     <p>
-                        {copy(
-                            lang,
-                            "يُحفظ الاسم مع التقييم إذا اخترت كتابته. تُرسل نماذج التواصل والاشتراك والتعليقات إلى واجهات فرصك للتحقق والحفظ عند توفر قاعدة البيانات. لا نطلب حسابًا عامًا، ويمكن طلب إلغاء الاشتراك أو حذف البيانات.",
-                            "A name is saved with feedback only if you provide it. Contact, subscription and feedback forms are validated by the Forasak API and persisted when the database is configured. No public account is required, and unsubscribe or deletion requests are supported.",
-                        )}
+                        {pageText("Privacy5")}
                     </p>
                     <form className="not-prose mt-8 rounded-3xl bg-white p-5" onSubmit={async (event) => {
                         event.preventDefault();
@@ -859,28 +770,24 @@ function Privacy({ lang }: { lang: Lang }) {
                         try {
                             await apiServices.unsubscribe(unsubscribeEmail);
                             setUnsubscribeEmail("");
-                            setUnsubscribeMessage(copy(lang, "تم تسجيل طلب إلغاء الاشتراك.", "Your unsubscribe request was recorded."));
+                            setUnsubscribeMessage(pageText("Privacy6"));
                         } catch (error) {
                             setUnsubscribeMessage(localizedApiError(error, lang));
                         } finally {
                             setUnsubscribeBusy(false);
                         }
                     }}>
-                        <label className="grid gap-2 text-sm font-bold">{copy(lang, "إلغاء الاشتراك", "Unsubscribe")}
+                        <label className="grid gap-2 text-sm font-bold">{pageText("Privacy7")}
                             <input type="email" required value={unsubscribeEmail} onChange={(event) => setUnsubscribeEmail(event.target.value)} placeholder="you@example.com" className="h-11 rounded-2xl border border-slate-200 bg-slate-50 px-4" />
                         </label>
-                        <Button type="submit" disabled={unsubscribeBusy} className="mt-4">{unsubscribeBusy ? "…" : copy(lang, "إلغاء الاشتراك", "Unsubscribe")}</Button>
+                        <Button type="submit" disabled={unsubscribeBusy} className="mt-4">{unsubscribeBusy ? "…" : pageText("Privacy8")}</Button>
                         {unsubscribeMessage && <p role="status" className="mt-3 text-sm font-bold text-[var(--brand-deep)]">{unsubscribeMessage}</p>}
                     </form>
                     <h2>
-                        {copy(lang, "التصميم المسؤول", "Responsible design")}
+                        {pageText("Privacy9")}
                     </h2>
                     <p>
-                        {copy(
-                            lang,
-                            "نحترم الحركة المخفّضة، ونستخدم تسميات واضحة، ونحصر الوصول إلى السجلات الخاصة في دور المدير المحمي.",
-                            "We respect reduced motion, use clear labels, and restrict private records to the protected administrator role.",
-                        )}
+                        {pageText("Privacy10")}
                     </p>
                 </div>
             </section>
@@ -888,20 +795,13 @@ function Privacy({ lang }: { lang: Lang }) {
     );
 }
 function Guide({ lang }: { lang: Lang }) {
+    const pageText=usePageText(lang);
     return (
         <>
             <PageIntro
-                eyebrow={copy(lang, "دليل PDF", "PDF guide")}
-                title={copy(
-                    lang,
-                    "الدليل العملي للتقديم على الفرص.",
-                    "A practical guide to applications.",
-                )}
-                description={copy(
-                    lang,
-                    "مرجع قصير يمكنك فتحه، تنزيله، ومراجعته قبل الموعد النهائي.",
-                    "A short reference to open, download, and review before the deadline.",
-                )}
+                eyebrow={pageText("Guide1")}
+                title={pageText("Guide2")}
+                description={pageText("Guide3")}
             />
             <section className="mx-auto grid max-w-5xl gap-8 px-5 py-20 sm:px-8 sm:py-28 md:grid-cols-[.8fr_1.2fr] md:items-center">
                 <Reveal>
@@ -914,24 +814,16 @@ function Guide({ lang }: { lang: Lang }) {
                             Forasak / PDF
                         </p>
                         <h2 className="mt-2 text-3xl font-extrabold">
-                            {copy(lang, "دليل التقديم", "Application guide")}
+                            {pageText("Guide4")}
                         </h2>
                     </div>
                 </Reveal>
                 <Reveal delay={100}>
                     <h2 className="text-2xl font-extrabold">
-                        {copy(
-                            lang,
-                            "كل ما تحتاجه في خطوة واضحة.",
-                            "Everything you need in one clear step.",
-                        )}
+                        {pageText("Guide5")}
                     </h2>
                     <p className="mt-4 leading-8 text-[var(--ink-muted)]">
-                        {copy(
-                            lang,
-                            "راجع الشروط، جهّز المستندات، وحدد موعدًا لمراجعة طلبك.",
-                            "Review requirements, prepare documents, and set a time to review your application.",
-                        )}
+                        {pageText("Guide6")}
                     </p>
                     <div className="mt-7 flex flex-wrap gap-3">
                         <a
@@ -941,7 +833,7 @@ function Guide({ lang }: { lang: Lang }) {
                             className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-[var(--brand-turquoise)] px-5 font-bold text-[var(--brand-navy)]"
                         >
                             <Play size={17} />
-                            {copy(lang, "فتح الدليل", "Open guide")}
+                            {pageText("Guide7")}
                         </a>
                         <a
                             href={root+"/media/sample-guide-"+lang+".pdf"}
@@ -949,7 +841,7 @@ function Guide({ lang }: { lang: Lang }) {
                             className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-[var(--brand-navy)]/15 px-5 font-bold"
                         >
                             <Download size={17} />
-                            {copy(lang, "تنزيل PDF", "Download PDF")}
+                            {pageText("Guide8")}
                         </a>
                     </div>
                 </Reveal>
@@ -977,13 +869,20 @@ function RemoteNewsDetail({ lang, id, kind }: { lang: Lang; id: string; kind: "n
     return item ? <ArticleDetail lang={lang} item={item} kind={kind} /> : <EmptyState title={copy(lang, "العنصر غير موجود", "Item not found")} description={copy(lang, "هذا العنصر غير متاح.", "This item is not available.")} />;
 }
 
-export function PublicRoutes({
+export function PublicRoutes(props:{lang:Lang;onSubscribe:()=>void}){
+ const blocks=useSiteConfig().config.home?.sections??[];
+ const page=routePath();
+ return <><PageContent {...props}/>{blocks.map(({custom,id,visible})=>visible && custom && custom.page && custom.page===page ? <CustomSection key={id} block={custom} lang={props.lang}/> : null)}</>
+}
+
+function PageContent({
     lang,
     onSubscribe,
 }: {
     lang: Lang;
     onSubscribe: () => void;
 }) {
+    const pageText=usePageText(lang);
     const location = routePath();
     const segments = location.split("/").filter(Boolean);
     const id = segments[1] ?? "";
@@ -1012,21 +911,21 @@ export function PublicRoutes({
     if (location === "/contact") return <Contact lang={lang} />;
     if (location === "/support") return <Support lang={lang} />;
     if (location === "/copyright") return <>
-        <PageIntro title={copy(lang,"حقوق النشر","Copyright")} description="بناة الجسر ورفقاء السير"/>
+        <PageIntro title={pageText("PageContent1")} description="بناة الجسر ورفقاء السير"/>
         <section className="mx-auto max-w-4xl space-y-5 px-6 py-12 text-lg leading-9">
-            <p>{copy(lang,"تعود حقوق اسم فرصك وشعارها وموادها الأصلية إلى أصحاب الحقوق فيها. وتظل حقوق المحاضرات والصور والمحتوى المرتبط بمنصات خارجية لأصحابها.","The Forasak name, logo and original materials belong to their respective rights holders. Speakers and third parties retain their rights to their recordings, images and linked resources.")}</p>
-            <p>{copy(lang,"يمكنك مشاركة روابط الصفحات مع ذكر المصدر. لطلب إعادة النشر أو تعديل مادة أو الإبلاغ عن انتهاك، أرسل رابط الصفحة وتفاصيل طلبك إلى","Share page links with attribution. For reuse, adaptation or a rights concern, send the page URL and details to")} <a className="underline" href="mailto:forasak.eg@gmail.com">forasak.eg@gmail.com</a>.</p>
+            <p>{pageText("PageContent2")}</p>
+            <p>{pageText("PageContent3")} <a className="underline" href="mailto:forasak.eg@gmail.com">forasak.eg@gmail.com</a>.</p>
         </section></>;
     if (location === "/privacy") return <Privacy lang={lang} />;
     return (
         <section className="mx-auto max-w-3xl px-5 py-24 sm:px-8">
             <EmptyState
-                title={copy(lang, "الصفحة غير موجودة", "Page not found")}
-                description={copy(lang, "يمكنك العودة للرئيسية أو استكشاف مكتبة المحتوى.", "Return home or explore the content hub.")}
+                title={pageText("PageContent4")}
+                description={pageText("PageContent5")}
             />
             <div className="mt-5 flex justify-center gap-3">
-                <Link to={`/?lang=${lang}`} className="inline-flex min-h-11 items-center rounded-2xl bg-[var(--brand-navy)] px-5 font-bold text-white">{copy(lang, "الرئيسية", "Home")}</Link>
-                <Link to={`/content?lang=${lang}`} className="inline-flex min-h-11 items-center rounded-2xl bg-[var(--brand-turquoise)] px-5 font-bold text-[var(--brand-navy)]">{copy(lang, "المحتوى", "Content")}</Link>
+                <Link to={`/?lang=${lang}`} className="inline-flex min-h-11 items-center rounded-2xl bg-[var(--brand-navy)] px-5 font-bold text-white">{pageText("PageContent6")}</Link>
+                <Link to={`/content?lang=${lang}`} className="inline-flex min-h-11 items-center rounded-2xl bg-[var(--brand-turquoise)] px-5 font-bold text-[var(--brand-navy)]">{pageText("PageContent7")}</Link>
             </div>
         </section>
     );
@@ -1047,7 +946,7 @@ export function AdminSettings({ lang }: { lang: Lang }) {
     useEffect(()=>{
         let current=true;
         void Promise.all([apiServices.adminConfigHistory(),apiServices.adminConfigDraft()]).then(([versions,saved])=>{
-          if(current){setHistory(versions);setDraft(saved);setReady(true)}
+          if(current){setHistory(versions);setDraft(saved.home?{...saved,home:normalizeHome(saved.home)}:saved);setReady(true)}
         }).catch(e=>{if(current)setMessage(localizedApiError(e,lang))});
         return ()=>{current=false};
     },[]);
@@ -1056,6 +955,7 @@ export function AdminSettings({ lang }: { lang: Lang }) {
         key: K,
         value: SiteConfiguration[K],
     ) => setDraft((current) => ({ ...current, [key]: value }));
+    const home = draft.home ?? defaultHome;
     const updateTheme = (
         key: keyof SiteConfiguration["theme"],
         value: string,
@@ -1073,6 +973,10 @@ export function AdminSettings({ lang }: { lang: Lang }) {
             motion: { ...current.motion, [key]: value },
         }));
     const run = async (mode: "draft" | "publish") => {
+        if(document.querySelector('[data-photo-upload="busy"]')){
+            setMessage(copy(lang,"انتظر اكتمال رفع الصور قبل الحفظ.","Wait for uploads to finish before saving."));
+            return;
+        }
         const errors = validateSiteConfiguration(draft);
         if (errors.length) {
             setMessage(errors[0]);
@@ -1106,7 +1010,7 @@ export function AdminSettings({ lang }: { lang: Lang }) {
         setBusy(true);
         try {
             const restored = await apiServices.adminConfigRollback(revision, draft);
-            setDraft(restored);
+            setDraft(restored.home ? {...restored,home:normalizeHome(restored.home)} : restored);
             await refresh();
             const nextHistory = await apiServices.adminConfigHistory();
             setHistory(nextHistory);
@@ -1297,6 +1201,18 @@ export function AdminSettings({ lang }: { lang: Lang }) {
                                 </label>
                             ))}
                         </div>
+                    </section>
+                    <section className="grid gap-4 rounded-3xl bg-white p-6">
+                        <h2 className="text-xl font-extrabold">{copy(lang,"الصفحة الرئيسية","Home page")}</h2>
+                        {(["ar","en"] as const).map(language => <fieldset key={language} dir={language==="ar"?"rtl":"ltr"} className="grid gap-2">
+                            <legend>{language==="ar"?"العربية":"English"}</legend>
+                            {(["title","accent","intro"] as const).map((field,i)=><label key={field} className="grid gap-1">
+                                {language==="ar"?["العنوان","السطر الملوّن","الوصف"][i]:["Heading","Highlighted line","Introduction"][i]}
+                                <input className="rounded-xl border p-3" value={home[field][language]} maxLength={i===2?300:45}
+                                    onChange={e=>update("home",{...home,[field]:{...home[field],[language]:e.target.value}})} />
+                            </label>)}
+                        </fieldset>)}
+                        <HomeEditor home={home} lang={lang} change={value=>update("home",value)} logo={draft.branding.logoUrl} onLogo={logoUrl=>update("branding",{...draft.branding,logoUrl})}/>
                     </section>
                     <section className="rounded-3xl bg-white p-6">
                         <h2 className="text-xl font-extrabold">

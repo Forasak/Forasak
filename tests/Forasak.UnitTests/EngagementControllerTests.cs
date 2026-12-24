@@ -98,7 +98,7 @@ public sealed class EngagementControllerTests
             return Task.CompletedTask;
         }
 
-        public Task SendMessageAsync(string recipient, string subject, string htmlBody, string textBody, CancellationToken cancellationToken)
+        public Task SendMessageAsync(string recipient, string subject, string htmlBody, string textBody, CancellationToken cancellationToken, string? unsubscribe = null)
         {
             Attempts++;
             return Task.CompletedTask;

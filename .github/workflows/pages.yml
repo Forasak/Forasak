@@ -1,7 +1,6 @@
 name: Publish frontend
 on:
-  push:
-    branches: [chore/project-initialization]
+  # The live site is published from gh-pages. Avoid a duplicate deployment.
   workflow_dispatch:
 permissions:
   contents: read

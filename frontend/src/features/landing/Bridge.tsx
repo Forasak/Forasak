@@ -4,6 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import "./bridge.css";
 
 import { ScrollWords } from "../motion/ScrollWords";
+import {mediaSrc} from "../../components";
 import { chapters } from "../../journey.json";
 
 function Riverside() {
@@ -200,7 +201,7 @@ function Riverside() {
     );
 }
 
-export function Bridge({ lang }: { lang: Lang }) {
+export function Bridge({ lang,image,words }: { lang: Lang;image?:string;words:(key:string)=>string }) {
     const ar = lang === "ar";
     return (
         <section
@@ -218,10 +219,10 @@ export function Bridge({ lang }: { lang: Lang }) {
                         aria-live="polite"
                         aria-atomic="true"
                     >
-                        {chapters.map((step) => (
+                        {chapters.map((step,i) => (
                             <article key={step[0]}>
-                                <h3><ScrollWords text={step[ar ? 0 : 1]} /></h3>
-                                <p><ScrollWords text={step[ar ? 2 : 3]} /></p>
+                                <h3><ScrollWords text={words(`bridge${i}title`)} /></h3>
+                                <p><ScrollWords text={words(`bridge${i}body`)} /></p>
                             </article>
                         ))}
                     </div>
@@ -230,7 +231,7 @@ export function Bridge({ lang }: { lang: Lang }) {
                             <button
                                 key={step[0]}
                                 type="button"
-                                aria-label={`0${i + 1} · ${step[ar ? 0 : 1]}`}
+                                aria-label={`0${i + 1} · ${words(`bridge${i}title`)}`}
                             >
                                 0{i + 1}
                             </button>
@@ -246,7 +247,7 @@ export function Bridge({ lang }: { lang: Lang }) {
                 </div>
                 <div className="paper-landscape">
                     <div className="bridge-print">
-                        <Riverside />
+                        {image ? <img className="riverside size-full object-cover" alt="" src={mediaSrc(image,"")}/> : image === undefined && <Riverside />}
                     </div>
                 </div>
             </div>

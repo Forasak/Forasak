@@ -34,29 +34,15 @@ for (const [width, lang, height] of [
     await expect(page.locator(".chapters article:visible")).toHaveCount(4);
   });
 }
-test("newsletter opens after a delay, restores scrolling and respects dismissal", async ({
-  page,
-}) => {
-  await page.addInitScript(() =>
-    localStorage.setItem("forasak.cookie-consent", "rejected"),
-  );
+test("newsletter only opens on request", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("forasak.cookie-consent","rejected"));
   await page.goto("/?lang=en");
-  await expect(page.locator(".running")).toBeVisible();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toHaveCount(0);
-  await expect(dialog).toBeVisible({ timeout: 11000 });
-  await expect(dialog).toContainText("Subscribe to Forasak");
+  await page.waitForTimeout(7200);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.locator("[data-fs-cta] button").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-  expect(
-    await page.evaluate(
-      () =>
-        Number(localStorage.getItem("forasak.subscription.dismissedUntil")) -
-        Date.now(),
-    ),
-  ).toBeGreaterThan(6 * 86400000);
-  await page.mouse.wheel(0, 450);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 test("server discovery is bilingual and private pages are not indexed", async ({
   request,

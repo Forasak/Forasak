@@ -39,19 +39,19 @@ export function paperStory(
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add(frame);
     const ctx = gsap.context(() => {
-      const releaseBridge = crossing(root, gsap, scrollPage, parallax);
+      const releaseBridge = root.querySelector(".crossing") ? crossing(root, gsap, scrollPage, parallax) : undefined;
       const track = root.querySelector<HTMLElement>("[data-fs-pain-track]")!;
       const story = root.querySelector<HTMLElement>("[data-fs-problem]")!;
       const update = () => {
-        story.style.setProperty(
+        story?.style.setProperty(
           "--travel",
           Math.round((track.scrollWidth + root.clientWidth) * 0.7) + "px",
         );
       };
-      story.classList.add("running");
+      story?.classList.add("running");
       update();
       ScrollTrigger.addEventListener("refreshInit", update);
-      if (parallax)
+      if (parallax && root.querySelector("[data-fs-hero-image]"))
         gsap.to("[data-fs-hero-image]", {
           scale: 1.13,
           yPercent: 6,
@@ -63,7 +63,7 @@ export function paperStory(
             scrub: true,
           },
         });
-      const travel = gsap.timeline({
+      const travel = story && gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
           trigger: story,
@@ -73,16 +73,16 @@ export function paperStory(
           invalidateOnRefresh: true,
         },
       });
-      const deck = animateDeck(root, travel, (y) =>
+      const deck = travel && animateDeck(root, travel, (y) =>
         lenis.scrollTo(y, {
           duration: 0.5,
           lerp: 0,
           easing: (t) => 1 - (1 - t) ** 3,
         }),
       );
-      ScrollTrigger.addEventListener("refresh", deck.measure);
+      if(deck) ScrollTrigger.addEventListener("refresh", deck.measure);
       if (parallax) {
-        gsap.from(".questions .answer", {
+        if (root.querySelector(".questions")) gsap.from(".questions .answer", {
           y: 35,
           stagger: 0.13,
           rotationX: -32,
@@ -94,7 +94,7 @@ export function paperStory(
             toggleActions: "play none none reset",
           },
         });
-        gsap.fromTo(
+        if (root.querySelector("[data-fs-cta] button")) gsap.fromTo(
           "[data-fs-cta] button",
           { scale: 0.89 },
           {
@@ -124,7 +124,7 @@ export function paperStory(
           });
         });
         // Animate independent layers, leaving link and hover transforms free.
-        gsap.to("[data-fs-hero-copy]", {
+        if (root.querySelector("[data-fs-hero-copy]")) gsap.to("[data-fs-hero-copy]", {
           yPercent: (i) => (i ? -12 : -25),
           ease: "none",
           scrollTrigger: {
@@ -134,7 +134,7 @@ export function paperStory(
             scrub: true,
           },
         });
-        gsap.fromTo(
+        if (root.querySelector(".fan a")) gsap.fromTo(
           ".fan a",
           {
             "--spread": (i: number) =>
@@ -153,7 +153,7 @@ export function paperStory(
             },
           },
         );
-        gsap.fromTo(
+        if (root.querySelector(".journey-mark")) gsap.fromTo(
           ".journey-mark",
           { scale: 0.88 },
           {
@@ -167,7 +167,7 @@ export function paperStory(
             },
           },
         );
-        gsap.fromTo(
+        if (root.querySelector("[data-fs-big-title]")) gsap.fromTo(
           "[data-fs-big-title]",
           { scale: 0.84 },
           {
@@ -277,11 +277,11 @@ export function paperStory(
       ScrollTrigger.refresh();
       return () => {
         ScrollTrigger.removeEventListener("refreshInit", update);
-        ScrollTrigger.removeEventListener("refresh", deck.measure);
+        if(deck) ScrollTrigger.removeEventListener("refresh", deck.measure);
         releaseBridge?.();
-        deck.clear();
-        story.classList.remove("running");
-        story.style.removeProperty("--travel");
+        deck?.clear();
+        story?.classList.remove("running");
+        story?.style.removeProperty("--travel");
       };
     }, root);
     let pending = 0;

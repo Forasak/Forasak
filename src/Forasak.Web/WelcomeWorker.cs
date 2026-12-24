@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Forasak.Web;
 
-public sealed partial class WelcomeWorker(IServiceScopeFactory scopes, IConfiguration configuration, ILogger<WelcomeWorker> logger) : BackgroundService
+public sealed partial class WelcomeWorker(Services.SubscriptionLinks links, IServiceScopeFactory scopes, IConfiguration configuration, ILogger<WelcomeWorker> logger) : BackgroundService
 {
     [LoggerMessage(4202, LogLevel.Warning, "Welcome delivery deferred. Attempt {Attempt}. Failure {Reason}.")]
     private partial void Deferred(int attempt, string reason);
@@ -50,7 +50,7 @@ public sealed partial class WelcomeWorker(IServiceScopeFactory scopes, IConfigur
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 timeout.CancelAfter(TimeSpan.FromSeconds(30));
                 var message = EmailTemplate.Welcome(item.Email, configuration["Email:BrandImageUrl"], configuration["Email:PublicSiteUrl"]);
-                await sender.SendMessageAsync(item.Email, "أهلًا بك في مجتمع فرصك | Welcome to Forasak", message.Html, message.Text, timeout.Token);
+                await sender.SendMessageAsync(item.Email, "أهلًا بك في مجتمع فرصك | Welcome to Forasak", message.Html, message.Text, timeout.Token, links.Create(item.Id, item.ConsentedAt));
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {

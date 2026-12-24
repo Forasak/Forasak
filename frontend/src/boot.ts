@@ -7,9 +7,7 @@ document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
 
 // Start the active language's critical fonts before the React bundle imports CSS.
 // This keeps the approved typography while avoiding a late footer/layout shift.
-const criticalFonts = lang === "ar"
-  ? ["Cairo-400.ttf", "Cairo-700.ttf", "Cairo-800.ttf", "Almarai-800.ttf"]
-  : ["Manrope-400.ttf", "Manrope-700.ttf", "Manrope-800.ttf", "Almarai-800.ttf"];
+const criticalFonts = ["Cairo-variable.ttf","AhmedLT-Regular.ttf"];
 for (const font of criticalFonts) {
   const preload = document.createElement("link");
   preload.rel = "preload";

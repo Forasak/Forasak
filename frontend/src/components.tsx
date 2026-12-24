@@ -99,14 +99,14 @@ export function Logo({ lang = "ar" }: { lang?: Lang }) {
             aria-label={`${config.branding.websiteName[lang]} ${lang === "ar" ? "الرئيسية" : "home"}`}
             className="group inline-flex items-center gap-3"
         >
-            <span
-                className="brand-window">
+            {config.branding.logoUrl ? <span
+                className="brand-window" data-default={config.branding.logoUrl === "/media/logo.webp"}>
                 <img
                     src={mediaSrc(config.branding.logoUrl,"logo.webp")}
                     alt={config.branding.websiteName[lang]}
                     className="size-full object-cover"
                 />
-            </span>
+            </span> : config.branding.websiteName[lang]}
         </Link>
     );
 }
@@ -292,6 +292,7 @@ export function PublicShell({
         enabledChannels.find(c => c.id === "community")?.href,
         enabledChannels.find(c => c.id === "whatsapp")?.href,
         import.meta.env.VITE_WHATSAPP_COMMUNITY_URL,
+        "https://chat.whatsapp.com/FKYsksPG8eaKvC1q42iE3n",
     ].find(url => typeof url === "string" && /^https:\/\/chat\.whatsapp\.com\/[a-z0-9_-]+(?:\?[^\s]*)?$/i.test(url));
     const channels = enabledChannels.flatMap(channel => channel.id !== "community"
         ? [channel] : invite ? [{...channel, href: invite, target: "_blank" as const}] : []);

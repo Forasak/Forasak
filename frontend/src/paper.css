@@ -501,9 +501,9 @@ html[data-theme="dark"] .theme-page {
 }
 .socials a:is(:hover, :focus-visible) {
   color: #101b2d;
-  background: #32cbb8;
+  background: #dd6367;
   transform: translateY(-6px) rotate(-9deg);
-  box-shadow: 0 6px #006b5f;
+  box-shadow: 0 6px #963841;
 }
 .paper-foot {
   padding-top: 12px;
@@ -1404,3 +1404,58 @@ html[data-motion-preset="off"] :is(.theme-page, .admin-shell) * {
   outline-offset: 3px;
 }
 header nav .community-button { width: 100%; }
+
+@font-face {
+  font-family: "Cairo Brand";
+  src: url("/fonts/Cairo-variable.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+html[lang] .theme-page, html[lang] .theme-page :is(input,button,select,textarea) {
+  font-family: "Cairo Brand", sans-serif;
+}
+html[lang] .theme-page :is(h1,h2,h3,h4,.fs-display) {
+  font-family: "Ahmed LT", "Cairo Brand", sans-serif;
+  font-weight: var(--heading-weight,800);
+  letter-spacing: normal;
+  line-height: 1.36;
+}
+html[dir=ltr] .theme-page [data-fs-hero] h1 {font-size: 11.5cqw}
+html[dir=rtl] .theme-page [data-fs-hero] h1 {font-size: 15cqw}
+.theme-page .brand-window[data-default=true] {
+  display:block;
+  width: clamp(74px,8vw,106px);
+  height: 44px;
+  border-radius: 10px;
+  background: #fff;
+}
+.theme-page .brand-window[data-default=true] img {
+  width:100%;height:100%;object-fit:cover;object-position:50% 45%;transform:scale(1.036);filter:brightness(1.1);
+}
+@media(max-width:380px){.theme-page .brand-window[data-default=true]{width:60px;height:38px}}
+.theme-page [data-fs-hero-copy] a {
+  box-shadow: 0 4px #dd6367;
+}
+.theme-page .chapters article {border-block-start-color:#dd6367}
+.theme-page .crossing-controls button[aria-current] {background:#dd6367;color:#071426}
+html[dir=rtl] .theme-page [data-fs-cta] h2 {
+  font-family: "Cairo Brand", sans-serif;
+  font-weight: 850;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+.theme-page .answer button:hover svg {color:#dd6367}
+.theme-page .brand-window[data-default=false] {width:96px}
+.theme-page .brand-window[data-default=false] img {object-fit:contain}
+.fs-landing > :first-child:not([data-fs-hero]) {padding-block-start:8rem}
+.profile-share {position:absolute;inset-inline-end:16px;bottom:10px}
+.profile-share [role=status]:not(:empty){position:absolute;bottom:100%;inset-inline-end:0;white-space:nowrap;background:#14243c;color:white;padding:6px 12px;border-radius:10px}
+.share-action {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 13px;border-radius:22px;color:#14243c;background:#ffdedf;cursor:pointer}
+.share-action:hover {background:#dd6367;color:#071426}
+@font-face {
+  font-family:"Ahmed LT";
+  src:url("/fonts/AhmedLT-Regular.ttf") format("truetype");
+  font-weight:400;
+  font-display:swap;
+}
+.theme-page { --heading-weight:400; }

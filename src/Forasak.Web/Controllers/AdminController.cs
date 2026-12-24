@@ -15,7 +15,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Forasak.Web.Controllers;
 
 [ApiController, Authorize(Roles = "Admin"), Route("api/v1/admin")]
-public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSender = null, IConfiguration? configuration = null) : ControllerBase
+public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSender = null, IConfiguration? configuration = null, SubscriptionLinks? links = null) : ControllerBase
 {
     private static readonly JsonSerializerOptions DraftJsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -358,20 +358,20 @@ public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSend
     [HttpPost("subscribers/broadcast"), ValidateAntiForgeryToken]
     public async Task<IActionResult> BroadcastSubscribers(BroadcastEmailRequest request, CancellationToken ct)
     {
-        var subscribers = await db.Subscribers.AsNoTracking().Where(x => x.UnsubscribedAt == null).Select(x => x.Email).ToListAsync(ct);
+        var subscribers = await db.Subscribers.AsNoTracking().Where(x => x.UnsubscribedAt == null).Select(x => new { x.Id, x.ConsentedAt, x.Email }).ToListAsync(ct);
         if (emailSender is null || !emailSender.IsConfigured)
         {
-            return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails { Title = "Email delivery is not configured.", Detail = "Configure Email:Host, Username, Password, FromAddress and ToAddress before sending campaigns.", Status = 503 });
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails { Title = "Email delivery is not configured.", Detail = "Configure the selected email provider and recipient inbox before sending campaigns.", Status = 503 });
         }
 
         var template = EmailTemplate.Broadcast(request.Body.Trim(), configuration?["Email:BrandImageUrl"], configuration?["Email:PublicSiteUrl"]);
         var sent = 0;
         var failed = 0;
-        foreach (var email in subscribers)
+        foreach (var subscriber in subscribers)
         {
             try
             {
-                await emailSender.SendMessageAsync(email, request.Subject.Trim(), template.Html, template.Text, ct);
+                await emailSender.SendMessageAsync(subscriber.Email, request.Subject.Trim(), template.Html, template.Text, ct, links?.Create(subscriber.Id, subscriber.ConsentedAt));
                 sent++;
             }
             catch (EmailNotConfiguredException)

@@ -13,7 +13,12 @@ public sealed class PostgresSiteConfigurationStore(ForasakDbContext db) : ISiteC
         => await ReadLatestAsync("published", cancellationToken) ?? Defaults();
 
     public async Task<JsonObject> GetDraftAsync(CancellationToken cancellationToken = default)
-        => await ReadLatestAsync("draft", cancellationToken) ?? await GetPublishedAsync(cancellationToken);
+    {
+        var draft = await ReadLatestAsync("draft", cancellationToken);
+        var published = await GetPublishedAsync(cancellationToken);
+        return draft is not null && draft["revision"]!.GetValue<int>() > published["revision"]!.GetValue<int>()
+            ? draft : published;
+    }
 
     public async Task<IReadOnlyList<JsonObject>> GetHistoryAsync(CancellationToken cancellationToken = default)
         => await db.SiteConfigurationVersions.AsNoTracking().Where(x => x.State == "published")
@@ -137,12 +142,69 @@ public sealed class PostgresSiteConfigurationStore(ForasakDbContext db) : ISiteC
         }
     }
 
+    private static void ValidateText(JsonNode? pair, int limit, bool required = false)
+    {
+        foreach (var language in new[] { "ar", "en" })
+        {
+            if (pair?[language]?.GetValue<string>() is not string text || text.Length > limit ||
+                (required && string.IsNullOrWhiteSpace(text)))
+                { throw new InvalidOperationException("Invalid localized page text."); }
+        }
+    }
+
+    private static void ValidateImage(JsonNode? node)
+    {
+        var url = node?.GetValue<string>() ?? throw new InvalidOperationException("Image field missing.");
+        if (url.Length == 0) { return; }
+        if (url.Length <= 2048 && !url.Any(char.IsControl) && !url.Contains('\\') &&
+            (Regex.IsMatch(url, @"^/(media|uploads)/[a-zA-Z0-9_./%-]+$") && !url.Contains("..") ||
+             Uri.TryCreate(url, UriKind.Absolute, out var image) && image.Scheme == Uri.UriSchemeHttps &&
+             image.Host.Length > 0 && image.UserInfo.Length == 0)) { return; }
+        throw new InvalidOperationException("Use HTTPS or a local media path.");
+    }
+
     private static void Validate(JsonObject configuration)
     {
         if (configuration["schemaVersion"]?.GetValue<int>() != 1)
         {
             throw new InvalidOperationException("Unsupported configuration schema version.");
         }
+        if (configuration["home"] is JsonObject home)
+        {
+            var native = new HashSet<string>(StringComparer.Ordinal)
+                { "hero", "problem", "bridge", "paths", "how", "choices", "questions", "newsletter" };
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            if (home["sections"] is not JsonArray sections || sections.Count > 64)
+                { throw new InvalidOperationException("Invalid home section list."); }
+            foreach (var section in sections)
+            {
+                if (section is not JsonObject item || item["id"]?.GetValue<string>() is not string id ||
+                    !ids.Add(id) || item["visible"]?.GetValue<bool>() is null)
+                    { throw new InvalidOperationException("Invalid or duplicate section."); }
+                if (native.Contains(id) && item["custom"] is null) { continue; }
+                if (!id.StartsWith("custom-", StringComparison.Ordinal) || !Guid.TryParseExact(id[7..], "D", out _) ||
+                    item["custom"] is not JsonObject block)
+                    { throw new InvalidOperationException("Unknown section type."); }
+                if (block["page"]?.GetValue<string>() is string page &&
+                    page is not ("" or "/about" or "/team" or "/content" or "/experience" or "/guide" or "/stories" or "/news" or "/support" or "/contact" or "/privacy" or "/copyright"))
+                {
+                    throw new InvalidOperationException("Unknown page.");
+                }
+                ValidateText(block["title"], 120, true);
+                ValidateText(block["body"], 5000);
+                ValidateText(block["alt"], 250);
+                ValidateImage(block["image"]);
+            }
+            if (home["copy"] is JsonObject copy)
+                { foreach (var pair in copy) { ValidateText(pair.Value, 2000); } }
+            if (home["images"] is JsonObject images)
+                { foreach (var asset in images) { ValidateImage(asset.Value); } }
+            ValidateText(home["title"], 45);
+            ValidateText(home["accent"], 45);
+            ValidateText(home["intro"], 300);
+            ValidateImage(home["image"]);
+        }
+        ValidateImage(configuration["branding"]?["logoUrl"]);
         var theme = configuration["theme"]?.AsObject() ?? throw new InvalidOperationException("Theme is required.");
         foreach (var property in new[] { "primary", "deep", "navy", "accent", "coral", "page", "surface", "muted", "border" })
         {

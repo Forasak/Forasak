@@ -52,7 +52,8 @@ export function crossing(
       });
       activate(Math.round((tl.scrollTrigger?.progress ?? 0) * last));
       const spans = section.querySelectorAll(".bridge-span");
-      if (parallax) tl.to(".flight-paper", { x: 900, duration: 3 }, 0)
+      if (!spans.length) tl.to({}, {duration:last});
+      if (parallax && spans.length) tl.to(".flight-paper", { x: 900, duration: 3 }, 0)
         .to(
           ".flight-paper",
           { y: -92, duration: 0.5, yoyo: true, repeat: 5, ease: "sine.inOut" },
@@ -70,7 +71,7 @@ export function crossing(
           0,
         );
       slides.forEach((slide, i) => {
-        if (i) {
+        if (i && spans[i]) {
           tl.fromTo(
             spans[i],
             { y: 150, autoAlpha: 0 },
