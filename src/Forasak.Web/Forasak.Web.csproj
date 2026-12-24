@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <Content Include="..\..\frontend\public\fonts\Cairo-700.ttf" Link="wwwroot\fonts\Cairo-700.ttf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
+    <Content Include="..\..\prod-ca-2021.crt" Link="prod-ca-2021.crt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
   </ItemGroup>
 
   <PropertyGroup>
