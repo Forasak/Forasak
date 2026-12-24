@@ -55,6 +55,11 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_9A1E9F889EBB422E9C93B6B983041B0D }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_D6AB36964891423E90E18BA8B851BA7A }}
 
+      - name: Configure Linux startup command
+        uses: azure/cli@v2
+        with:
+          inlineScript: az webapp config set --resource-group forasak-rg --name forasak-api --startup-file "dotnet Forasak.Web.dll"
+
       - name: Deploy to Azure Web App
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
