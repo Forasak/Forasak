@@ -7,6 +7,17 @@ on:
   push:
     branches:
       - 'chore/project-initialization'
+    paths-ignore:
+      - 'frontend/src/**/*.ts'
+      - 'frontend/src/**/*.tsx'
+      - 'frontend/src/**/*.css'
+      - 'frontend/tests/**'
+      - 'frontend/api/**'
+      - 'frontend/scripts/**'
+      - 'frontend/index.html'
+      - 'frontend/vercel.json'
+      - '**/*.md'
+      - '.env.example'
   workflow_dispatch:
 
 jobs:
@@ -27,7 +38,7 @@ jobs:
         run: dotnet build --configuration Release
 
       - name: dotnet publish
-        run: dotnet publish src/Forasak.Web/Forasak.Web.csproj -c Release -o ${{env.DOTNET_ROOT}}/myapp --no-restore
+        run: dotnet publish src/Forasak.Web/Forasak.Web.csproj -c Release -o ${{env.DOTNET_ROOT}}/myapp -r linux-x64 --self-contained false -p:PublishReadyToRun=true
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
@@ -67,4 +78,7 @@ jobs:
           app-name: 'forasak-api'
           slot-name: 'Production'
           package: .
-          
+
+      - name: Wait for production readiness
+        run: |
+          curl --fail --silent --show-error --max-time 90 --retry 4 --retry-delay 5 --retry-all-errors --retry-max-time 210 https://forasak-api-epfadtgxdcg4atdp.italynorth-01.azurewebsites.net/healthz

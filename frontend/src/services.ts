@@ -1,3 +1,4 @@
+import {apiFetch} from "./apiFetch";
 import {published,rememberCatalogue,cachedList} from "./published";
 import {reportEvent} from "./analytics";
 import { apiOrigin, preview } from "./hosting";
@@ -37,7 +38,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const headers = new Headers(init?.headers);
     if (init?.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
     if (preview) throw new Error("API unavailable");
-    response = await fetch(`${apiBase}/api/v1${path}`, { credentials: "include", signal: AbortSignal.timeout(init?.method ? 65000 : 90000), ...init, headers });
+    response = await apiFetch(`${apiBase}/api/v1${path}`, { credentials: "include", signal: AbortSignal.timeout(init?.method ? 65000 : 90000), ...init, headers });
   } catch {
     throw new ApiError("The Forasak service is unavailable. Check that the backend is running and try again.", 0);
   }

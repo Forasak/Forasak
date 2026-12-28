@@ -25,7 +25,7 @@ export function useResource<T>(read: (key: string) => Promise<T>, key = "", init
             })
             .catch(() => {
                 settled=true;
-                if (current) setResult({ ...request, failed: true });
+                if (current) setResult(previous=>previous?.read===read && previous.key===key && previous.value!==undefined ? {...request,value:previous.value,failed:true} : {...request,failed:true});
             });
         return () => {
             current = false;

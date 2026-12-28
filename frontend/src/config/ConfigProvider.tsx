@@ -1,3 +1,4 @@
+import {apiFetch} from "../apiFetch";
 import {lastVisit,published,rememberConfig} from "../published";
 import { apiOrigin, preview } from "../hosting";
 import {
@@ -33,7 +34,7 @@ const apiBase = apiOrigin;
 async function fetchPublished(etag?: string) {
     const headers = etag ? { "If-None-Match": etag } : undefined;
     if (preview) return { unchanged: false as const, etag: null, value: defaultSiteConfiguration };
-    const response = await fetch(`${apiBase}/api/v1/site-config`, {
+    const response = await apiFetch(`${apiBase}/api/v1/site-config`, {
         headers,
         cache: "no-cache", signal: AbortSignal.timeout(90000),
     });
