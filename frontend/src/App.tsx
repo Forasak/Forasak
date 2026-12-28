@@ -46,7 +46,7 @@ function AdminLogin({ lang, onAuthenticated }: { lang: "ar" | "en"; onAuthentica
                 }}
                 className="w-full max-w-md rounded-[32px] bg-white p-7 shadow-xl sm:p-10"
             >
-                {logo && <img src={mediaSrc(logo,"logo.webp")} width="68" height="68" className="mb-6 rounded-2xl" alt="Forasak"/>}
+                {logo && <img src={mediaSrc(logo,"logo.webp")} width="114" height="48" className="mb-6 object-contain" alt="Forasak"/>}
                 <p className="text-sm font-extrabold uppercase tracking-[.18em] text-[var(--brand-deep)]">
                     {lang === "ar" ? "إدارة فرصك" : "Forasak administration"}
                 </p>

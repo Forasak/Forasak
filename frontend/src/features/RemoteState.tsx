@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Lang } from "../types";
 
 // Ignore late results when the visitor changes resource or filter mid-request.
-export function useResource<T>(read: (key: string) => Promise<T>, key = "") {
+export function useResource<T>(read: (key: string) => Promise<T>, key = "", initial?: Promise<T | undefined>) {
     const [attempt, retry] = useState(0);
     const [result, setResult] = useState<{
         read: typeof read;
@@ -14,17 +14,23 @@ export function useResource<T>(read: (key: string) => Promise<T>, key = "") {
     useEffect(() => {
         let current = true;
         const request = { read, key, attempt };
+        let settled=false;
+        if (!attempt && initial) void initial.then(value=>{
+            if(current && !settled && value!==undefined) setResult({...request,value,failed:false});
+        });
         void read(key)
             .then((value) => {
+                settled=true;
                 if (current) setResult({ ...request, value, failed: false });
             })
             .catch(() => {
+                settled=true;
                 if (current) setResult({ ...request, failed: true });
             });
         return () => {
             current = false;
         };
-    }, [read, key, attempt]);
+    }, [read, key, attempt, initial]);
     const latest =
         result?.read === read &&
         result.key === key &&

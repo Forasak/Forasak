@@ -20,7 +20,7 @@ Store in Azure App Service **Configuration → Application settings** or **Conne
 | `Supabase__StorageBucket` | Non-secret | `forasak-media` |
 | `Supabase__PublicStorageBaseUrl` | Non-secret | Public object URL prefix |
 | `Email__Provider` | Non-secret | `AppsScript` |
-| `Email__RelayUrl` | Non-secret | Existing Apps Script endpoint |
+| `Email__OfficialRelayUrl` | Non-secret | Deploy ForasakMail.gs as forasak.eg@gmail.com only |
 | `Email__RelayKey` | SECRET | Backend-to-relay authentication |
 | `Email__ToAddress` | Non-secret | Owner recipient |
 | `Email__PublicApiUrl` | Non-secret | Azure API public URL |

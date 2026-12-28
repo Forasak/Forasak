@@ -63,6 +63,12 @@ public sealed class EngagementController(ForasakDbContext db, IEmailSender email
     {
         var inquiry = new Inquiry { Name = request.Name.Trim(), Email = request.Email.Trim(), Subject = request.Subject?.Trim(), Message = request.Message.Trim(), Kind = request.Kind };
         db.Inquiries.Add(inquiry);
+        if (emailSender is AppsScriptEmailSender && !emailSender.IsConfigured)
+        {
+            inquiry.EmailDeliveryStatus = "AwaitingSender";
+            await db.SaveChangesAsync(ct);
+            return Accepted(new { recorded = true, delivery = "pending" });
+        }
         await db.SaveChangesAsync(ct);
         var retryCount = int.TryParse(configuration["Email:RetryCount"], out var configuredRetries) ? Math.Clamp(configuredRetries, 0, 2) : 1;
         var retryDelay = int.TryParse(configuration["Email:RetryDelayMilliseconds"], out var configuredDelay) ? Math.Clamp(configuredDelay, 0, 2000) : 250;

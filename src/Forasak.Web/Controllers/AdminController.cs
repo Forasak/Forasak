@@ -350,9 +350,16 @@ public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSend
     [HttpGet("subscribers/export")]
     public async Task<FileContentResult> ExportSubscribers(CancellationToken ct)
     {
-        var rows = await db.Subscribers.AsNoTracking().OrderBy(x => x.Email).ToListAsync(ct);
-        var csv = "email,consentedAt,status,ageRange,studyStatus,discoverySource\n" + string.Join('\n', rows.Select(x => string.Join(',', Escape(x.Email), Escape(x.ConsentedAt.ToString("O")), x.UnsubscribedAt is null ? "subscribed" : "unsubscribed", Escape(x.AgeRange), Escape(x.StudyStatus), Escape(x.DiscoverySource))));
-        return File(Encoding.UTF8.GetBytes(csv), "text/csv", "forasak-subscribers.csv");
+        var rows = await db.Subscribers.AsNoTracking().OrderBy(x => x.Email)
+            .Select(x => new { x.Email, x.ConsentedAt, x.UnsubscribedAt, x.AgeRange, x.StudyStatus, x.DiscoverySource }).ToListAsync(ct);
+        var csv = new StringBuilder("\uFEFFemail,consentedAt,status,ageRange,studyStatus,discoverySource\r\n");
+        foreach (var row in rows)
+        {
+            csv.AppendJoin(',', Escape(row.Email), Escape(row.ConsentedAt.ToString("O")),
+                row.UnsubscribedAt is null ? "subscribed" : "unsubscribed", Escape(row.AgeRange),
+                Escape(row.StudyStatus), Escape(row.DiscoverySource)).Append("\r\n");
+        }
+        return File(Encoding.UTF8.GetBytes(csv.ToString()), "text/csv; charset=utf-8", "forasak-subscribers.csv");
     }
 
     [HttpPost("subscribers/broadcast"), ValidateAntiForgeryToken]
@@ -364,7 +371,7 @@ public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSend
             return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails { Title = "Email delivery is not configured.", Detail = "Configure the selected email provider and recipient inbox before sending campaigns.", Status = 503 });
         }
 
-        var template = EmailTemplate.Broadcast(request.Body.Trim(), configuration?["Email:BrandImageUrl"], configuration?["Email:PublicSiteUrl"]);
+        var template = EmailTemplate.Broadcast(request.Body.Trim(), configuration?["Email:BrandImageUrl"], configuration?["Email:PublicSiteUrl"], request.Subject.Trim());
         var sent = 0;
         var failed = 0;
         foreach (var subscriber in subscribers)

@@ -8,23 +8,24 @@ namespace Forasak.Infrastructure.Email;
 // Dedicated MailApp deployment. Never send the key to a browser or to a sheet.
 public sealed class AppsScriptEmailSender(HttpClient client, IConfiguration config) : IEmailSender
 {
+    private const string OfficialSender = "forasak.eg@gmail.com";
     private string? Inbox => config["Email:ToAddress"];
     private string? Key => config["Email:RelayKey"];
-    private string? Endpoint => config["Email:RelayUrl"];
+    private string? Endpoint => config["Email:OfficialRelayUrl"];
     public bool IsConfigured => Key is { Length: >= 32 } && MailAddress.TryCreate(Inbox, out _) &&
         Uri.TryCreate(Endpoint, UriKind.Absolute, out var uri) && uri.Scheme == "https" &&
         uri.Host == "script.google.com" && uri.AbsolutePath.StartsWith("/macros/s/", StringComparison.Ordinal) &&
         uri.AbsolutePath.EndsWith("/exec", StringComparison.Ordinal);
 
     public Task SendInquiryAsync(string name, string email, string? subject, string message, string kind, CancellationToken cancellationToken)
-        => DeliverAsync(Inbox, $"Forasak {kind} — {subject}", $"{name}\n{email}\n\n{message}", null, email, cancellationToken);
+        => DeliverAsync(Inbox, $"Forasak {kind} — {subject}", $"{name}\n{email}\n\n{message}", EmailTemplate.Inquiry(name, email, subject, message, kind), email, cancellationToken);
 
     public Task SendMessageAsync(string recipient, string subject, string htmlBody, string textBody, CancellationToken cancellationToken, string? unsubscribe = null)
     {
         if (unsubscribe is not null)
         {
             textBody += "\n\nUnsubscribe: " + unsubscribe;
-            htmlBody += $"<p dir='rtl'><a href='{System.Net.WebUtility.HtmlEncode(unsubscribe)}'>إلغاء الاشتراك | Unsubscribe</a></p>";
+            htmlBody = EmailTemplate.WithUnsubscribe(htmlBody, unsubscribe);
         }
         return DeliverAsync(recipient, subject, textBody, htmlBody, null, cancellationToken);
     }
@@ -37,12 +38,16 @@ public sealed class AppsScriptEmailSender(HttpClient client, IConfiguration conf
         }
         try
         {
-            using var response = await client.PostAsJsonAsync(Endpoint, new { key = Key, to, subject, body, htmlBody, replyTo }, ct);
+            using var response = await client.PostAsJsonAsync(Endpoint, new { key = Key, recipient = to, subject, body, htmlBody, replyTo, sender = OfficialSender }, ct);
             response.EnsureSuccessStatusCode();
             var result = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
             if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True)
             {
-                throw new SmtpException("MailApp rejected the request.");
+                throw new EmailNotConfiguredException();
+            }
+            if (!result.TryGetProperty("sender", out var sender) || !OfficialSender.Equals(sender.GetString(), StringComparison.OrdinalIgnoreCase))
+            {
+                throw new EmailNotConfiguredException();
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException || (ex is TaskCanceledException && !ct.IsCancellationRequested))

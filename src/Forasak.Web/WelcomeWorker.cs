@@ -34,6 +34,28 @@ public sealed partial class WelcomeWorker(Services.SubscriptionLinks links, ISer
 
     private async Task<bool> SendDueAsync(ForasakDbContext db, IEmailSender sender, CancellationToken ct)
     {
+        if (!sender.IsConfigured) { return false; }
+        var pending = db.Inquiries.Where(x => x.EmailDeliveryStatus == "AwaitingSender");
+        var itemToSend = await pending.AsNoTracking().OrderBy(x => x.Id).FirstOrDefaultAsync(ct);
+        if (itemToSend != null && await pending.Where(x => x.Id == itemToSend.Id)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.EmailDeliveryStatus, "Sending")
+                .SetProperty(x => x.EmailLastAttemptAt, DateTimeOffset.UtcNow)
+                .SetProperty(x => x.EmailDeliveryAttempts, x => x.EmailDeliveryAttempts + 1), ct) == 1)
+        {
+            var status = "Sent";
+            try
+            {
+                await sender.SendInquiryAsync(itemToSend.Name, itemToSend.Email, itemToSend.Subject,
+                    itemToSend.Message, itemToSend.Kind.ToString(), ct);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                Deferred(1, ex.GetType().Name);
+                status = "Failed";
+            }
+            await db.Inquiries.Where(x => x.Id == itemToSend.Id && x.EmailDeliveryStatus == "Sending")
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.EmailDeliveryStatus, status), ct);
+        }
         var batch = await db.Subscribers.AsNoTracking()
             .Where(x => x.UnsubscribedAt == null && x.WelcomeDueAt <= DateTimeOffset.UtcNow)
             .OrderBy(x => x.WelcomeDueAt).Take(10)
@@ -64,6 +86,6 @@ public sealed partial class WelcomeWorker(Services.SubscriptionLinks links, ISer
             }
             await row.Where(x => x.WelcomeDueAt == lease).ExecuteUpdateAsync(u => u.SetProperty(x => x.WelcomeDueAt, next), ct);
         }
-        return batch.Count != 0;
+        return batch.Count != 0 || itemToSend != null;
     }
 }

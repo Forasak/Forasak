@@ -21,7 +21,11 @@ public sealed class DatabaseInitializer(
         {
             throw new InvalidOperationException("The application requires a relational PostgreSQL database.");
         }
-        await db.Database.MigrateAsync(cancellationToken);
+        // Avoid acquiring a migration lock on every cold start of an existing database.
+        if ((await db.Database.GetPendingMigrationsAsync(cancellationToken)).Any())
+        {
+            await db.Database.MigrateAsync(cancellationToken);
+        }
         await EnsureAdminAsync(cancellationToken);
         if (environment.IsDevelopment() && !await db.Categories.AnyAsync(cancellationToken))
         {
@@ -116,6 +120,17 @@ public sealed class DatabaseInitializer(
 
     private async Task EnsureAdminAsync(CancellationToken cancellationToken)
     {
+        var configuredEmail = configuration["Forasak:AdminEmail"] ?? configuration["AdminSeed:Email"];
+        if (!string.IsNullOrWhiteSpace(configuredEmail))
+        {
+            var normalized = users.NormalizeEmail(configuredEmail);
+            var ready = await (from account in db.Users.AsNoTracking()
+                               join membership in db.UserRoles on account.Id equals membership.UserId
+                               join role in db.Roles on membership.RoleId equals role.Id
+                               where account.NormalizedEmail == normalized && role.NormalizedName == "ADMIN"
+                               select account.Id).AnyAsync(cancellationToken);
+            if (ready) { return; }
+        }
         if (!await roles.RoleExistsAsync("Admin"))
         {
             var roleResult = await roles.CreateAsync(new IdentityRole<Guid>("Admin"));

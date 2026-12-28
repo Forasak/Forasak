@@ -1,3 +1,4 @@
+import {initialCatalogue} from "./services";
 import {CustomSection} from "./features/landing/CustomSection";
 import {HomeEditor} from "./features/administration/HomeEditor";
 import {defaultHome,normalizeHome,homeCopy} from "./config/home";
@@ -221,7 +222,8 @@ function ContentHub({ lang }: { lang: Lang }) {
     const [value, setValue] = useState(query);
     useEffect(()=>setValue(query),[query]);
     const read = useCallback(async ()=>catalogue(await apiServices.listContent(selected,query)),[selected,query]);
-    const request = useResource(read);
+    const initial = useMemo(()=>initialCatalogue.then(items=>items?.length && !query && selected==="all"?catalogue(items):undefined),[query,selected]);
+    const request = useResource(read,"",initial);
     const items=request.value ?? [];
     return (
         <>

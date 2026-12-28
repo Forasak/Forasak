@@ -1225,26 +1225,17 @@ html[data-motion-preset="off"] :is(.theme-page, .admin-shell) * {
 .questions {
   perspective: 950px;
 }
-.credit {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 1rem 2rem;
-  font-size: 14px;
-  padding: 0 3rem 5rem;
+.paper-foot .credit {
+  display:flex;
+  justify-content:center;
+  padding: 4px 16px max(12px,env(safe-area-inset-bottom));
 }
-.credit a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  color: #62e5cf;
-  font-weight: 800;
-}
-.credit a span,
-.credit a:first-child {
-  color: #fff;
+.paper-foot .credit a {
+  display:inline-flex;
+  align-items:center;
+  min-height:32px;
+  font:500 11px/1.5 "Cairo Brand",sans-serif;
+  color:#b9c6d6;
 }
 .credit a:hover {
   color: #ffd375;
@@ -1423,15 +1414,15 @@ html[lang] .theme-page :is(h1,h2,h3,h4,.fs-display) {
 html[dir=ltr] .theme-page [data-fs-hero] h1 {font-size: 11.5cqw}
 html[dir=rtl] .theme-page [data-fs-hero] h1 {font-size: 15cqw}
 .theme-page .brand-window[data-default=true] {
-  display:block;
-  width: clamp(74px,8vw,106px);
-  height: 44px;
-  border-radius: 10px;
-  background: #fff;
+  width:clamp(78px,8vw,104px);
+  height:44px;
+  background:transparent;
+  border-radius:0;
 }
 .theme-page .brand-window[data-default=true] img {
-  width:100%;height:100%;object-fit:cover;object-position:50% 45%;transform:scale(1.036);filter:brightness(1.1);
+  width:100%;height:100%;object-fit:contain;filter:none;
 }
+.theme-page .paper-foot .brand-window[data-default=true]{width:126px;height:54px}
 @media(max-width:380px){.theme-page .brand-window[data-default=true]{width:60px;height:38px}}
 .theme-page [data-fs-hero-copy] a {
   box-shadow: 0 4px #dd6367;

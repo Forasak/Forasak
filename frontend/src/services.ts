@@ -1,3 +1,4 @@
+import {published,rememberCatalogue,cachedList} from "./published";
 import {reportEvent} from "./analytics";
 import { apiOrigin, preview } from "./hosting";
 import type { ContentItem, ContentType, NewsItem, StoryItem, TeamMember } from "./types";
@@ -36,7 +37,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const headers = new Headers(init?.headers);
     if (init?.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
     if (preview) throw new Error("API unavailable");
-    response = await fetch(`${apiBase}/api/v1${path}`, { credentials: "include", signal: AbortSignal.timeout(65000), ...init, headers });
+    response = await fetch(`${apiBase}/api/v1${path}`, { credentials: "include", signal: AbortSignal.timeout(init?.method ? 65000 : 90000), ...init, headers });
   } catch {
     throw new ApiError("The Forasak service is unavailable. Check that the backend is running and try again.", 0);
   }
@@ -73,11 +74,12 @@ export function localizedApiError(error: unknown, lang: "ar" | "en") {
   return error.message;
 }
 const localized = (value: { ar: string; en: string }): [string, string] => [value.ar, value.en];
-const toContent = (item: any): ContentItem => ({ id: item.slug, type: String(item.type).toLowerCase() as ContentType, title: localized(item.title), summary: localized(item.summary), body: localized(item.body), image: item.image ?? undefined, date: item.date?.slice(0, 10) ?? "", instructor:item.instructor, courseKey:item.courseKey, duration: item.durationMinutes ? `${item.durationMinutes} min` : "", outcomes: (item.outcomes ?? []).map((x: string) => [x, x]), status: "published", url: item.resourceUrl ?? undefined });
+const toContent = (item: any): ContentItem => ({ id: item.slug, type: String(item.type).toLowerCase() as ContentType, title: localized(item.title), summary: localized(item.summary), body: localized(item.body ?? item.summary), image: item.image ?? undefined, date: item.date?.slice(0, 10) ?? "", instructor:item.instructor, courseKey:item.courseKey, duration: item.durationMinutes ? `${item.durationMinutes} min` : "", outcomes: (item.outcomes ?? []).map((x: string) => [x, x]), status: "published", url: item.resourceUrl ?? undefined });
 const toTeam = (item: any): TeamMember => ({ id: item.slug, title: localized(item.name), role: localized(item.role), summary: localized(item.summary), body: localized(item.body), initial: item.name.ar?.[0] ?? "ف", image: item.image ?? undefined, professionalLinks: item.professionalLinks ?? [], quote: item.quote && typeof item.quote === "object" ? localized(item.quote) : undefined, tone: "teal", status: "published" });
 const toNews = (item: any): NewsItem => ({ id: item.slug, title: localized(item.title), summary: localized(item.summary), body: localized(item.body), type: item.type, date: item.date?.slice(0, 10) ?? "", image: item.image ?? undefined, url: item.externalUrl ?? undefined, status: "published" });
 const toStory = (item: any): StoryItem => ({ id: item.slug, title: localized(item.title), summary: localized(item.summary), body: localized(item.body), type: "story", image: item.image ?? "bridge.webp", url: item.externalUrl ?? undefined, date: "", status: "published" });
 
+export const initialCatalogue = Promise.resolve(cachedList() ?? published.then(data=>data?.catalogue)).then(items=>items?.map(toContent)).catch(()=>undefined);
 export const apiServices = {
   async listContent(filter?: string, query?: string): Promise<ContentItem[]> {
     if (preview) {
@@ -95,6 +97,10 @@ export const apiServices = {
     for(let page=1; ;page++){
       params.set("page",String(page));
       const data=await request<{items:Parameters<typeof toContent>[0][];total:number}>(`/content?${params}`);
+      if(page===1 && !query && (!filter || filter==="all")) {
+        rememberCatalogue(data.items.map(({slug,type,title,summary,image,courseKey,durationMinutes,instructor,date})=>
+          ({slug,type,title,summary,image,courseKey,durationMinutes,instructor,date})));
+      }
       result.push(...data.items.map(toContent));
       if(!data.items.length || !(result.length<data.total)) return result;
     }

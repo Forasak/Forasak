@@ -10,6 +10,20 @@ namespace Forasak.UnitTests;
 public sealed class AdminCrudTests
 {
     [Fact]
+    public async Task CsvKeepsArabicAndQuotesAndNeutralizesFormulas()
+    {
+        await using var db = NewDb();
+        db.Subscribers.Add(new Subscriber { Email = "active@example.test", DiscoverySource = "مصر, \"فرصك\"", StudyStatus = "=1+1" });
+        await db.SaveChangesAsync();
+        var file = await new AdminController(db).ExportSubscribers(CancellationToken.None);
+        var csv = System.Text.Encoding.UTF8.GetString(file.FileContents);
+        Assert.StartsWith("\uFEFFemail,", csv);
+        Assert.Contains("مصر, \"\"فرصك\"\"", csv);
+        Assert.Contains("'=1+1", csv);
+        Assert.EndsWith("\r\n", csv);
+    }
+
+    [Fact]
     public async Task DashboardUsesAllRecordsAndOnlyActiveRecipients()
     {
         await using var db = NewDb();

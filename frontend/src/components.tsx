@@ -36,6 +36,7 @@ export const pick = (value: Localized, lang: Lang) =>
 export const isArabic = (lang: Lang) => lang === "ar";
 
 export const mediaSrc = (value: string | undefined, fallback: string) => {
+    if(value==="/media/logo.webp" || (!value && fallback==="logo.webp")) return root+"/media/forasak.png";
     if (!value) return root + `/media/${fallback}`;
     if (value.startsWith("/media/")) return root + value;
     if (/^\/(uploads|og|api)\//.test(value)) return apiOrigin + value;
@@ -391,7 +392,7 @@ export function PublicShell({
             >
                 {apiAvailable === false && (
                     <div role="status" className="mx-auto mt-3 max-w-7xl rounded-2xl border border-[#f1d48a] bg-[#fff8e7] px-5 py-3 text-sm font-bold text-[#795b13] sm:mx-5 lg:mx-auto">
-                        {lang === "ar" ? "الخدمة غير متاحة حاليًا؛ نعرض الإعدادات الافتراضية المعتمدة. بعض البيانات قد لا تكون متاحة." : "The service is currently unavailable; approved defaults are shown. Some data may be unavailable."}
+                        {lang === "ar" ? "تعذّر تحديث الموقع. قد تكون بعض المعلومات غير محدثة." : "Updates are temporarily unavailable. Some information may be outdated."}
                     </div>
                 )}
                 {children}
@@ -416,7 +417,6 @@ export function PublicShell({
                             <div className="grid gap-3 text-sm font-bold text-white/70">
                                 <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/contact?lang=${lang}`}><span>{lang === "ar" ? "تواصل معنا" : "Contact us"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
                                 <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/support?lang=${lang}`}><span>{lang === "ar" ? "الدعم" : "Support"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
-                                <Link className="group flex items-center gap-2 transition hover:text-[var(--brand-turquoise)]" to={`/admin/login?lang=${lang}`}><span>{lang === "ar" ? "دخول الإدارة" : "Admin login"}</span><ArrowUpRight size={13} className="transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" /></Link>
                                 {feedbackEnabled && <button className="group flex items-center gap-2 text-start transition hover:text-[var(--brand-turquoise)]" onClick={onFeedback}><span>{lang === "ar" ? "شاركنا رأيك" : "Share feedback"}</span><MessageCircle size={13} className="transition duration-300 group-hover:scale-125" /></button>}
                             </div>
                         </div>
@@ -430,10 +430,10 @@ export function PublicShell({
                     </div>
                 </div>
                 <div className="rights"><Link to={`/copyright?lang=${lang}`}>© {new Date().getFullYear()} Forasak · {lang==="ar"?"حقوق النشر":"Copyright"}</Link> · <span dir="rtl">بناة الجسر ورفقاء السير</span></div>
-                <div className="credit">
-                    <a dir="ltr" target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/abdo-al-adawy"><span>{lang==="ar"?"تطوير":"Developed by"}</span> Abdo Al Adawy <ArrowUpRight size={16}/></a>
-                </div>
                 <button className="mx-auto block min-h-11 px-4 text-sm hover:underline" type="button" onClick={()=>setCookieChoice(null)}>{lang==="ar"?"إعدادات التحليلات":"Analytics settings"}</button>
+                <div className="credit" dir="ltr">
+                    <a target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/abdo-al-adawy">Developed by Abdo Al Adawy</a>
+                </div>
             </footer>
             {showInviteInfo && <Modal title={lang === "ar" ? "مجتمع فرصك على واتساب" : "Forasak on WhatsApp"} onClose={() => setShowInviteInfo(false)}>
                 <p>{lang === "ar" ? "رابط الدعوة غير متاح حاليًا. تقدر تطلبه من فريق فرصك." : "The invitation link is currently unavailable. You can request it from our team."}</p>

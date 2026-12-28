@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { categories } from "../../data";
-import { apiServices } from "../../services";
+import { apiServices,initialCatalogue } from "../../services";
 
 import { Button, mediaSrc, pick, useReducedMotion } from "../../components";
 import { useSiteConfig } from "../../config/ConfigProvider";
@@ -35,6 +35,7 @@ import { paperStory } from "../motion/paperStory";
 import { Paper, PageCover } from "./Paper";
 import { catalogue } from "../content/courses";
 
+const initialCards=initialCatalogue.then(items=>items?.length ? catalogue(items):undefined);
 const loadCatalogue = async () => catalogue(await apiServices.listContent());
 const stamps = [Compass, Map, Hourglass, Handshake];
 const categoryImages = [
@@ -59,7 +60,7 @@ export function ReferenceLanding({
     const photos = home.images ?? {};
     const [activeFaq, setActiveFaq] = useState(0);
     const [activeMode, setActiveMode] = useState("learn");
-    const resources = useResource(loadCatalogue);
+    const resources = useResource(loadCatalogue,"",initialCards);
     const community = useResource(apiServices.listStories);
     const content = resources.value ?? [];
     const stories = community.value ?? [];

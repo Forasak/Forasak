@@ -128,7 +128,8 @@ if (!app.Environment.IsDevelopment())
 {
     ProductionSettings.Validate(builder.Configuration, connectionString);
     using var startup = app.Services.CreateScope();
-    if (!startup.ServiceProvider.GetRequiredService<IEmailSender>().IsConfigured ||
+    var awaitingOfficialRelay = useMailApp && string.IsNullOrWhiteSpace(builder.Configuration["Email:OfficialRelayUrl"]);
+    if ((!awaitingOfficialRelay && !startup.ServiceProvider.GetRequiredService<IEmailSender>().IsConfigured) ||
         (!useMailApp && string.Equals(builder.Configuration["Email:UseSsl"], "false", StringComparison.OrdinalIgnoreCase)) ||
         (useMailApp && !Uri.TryCreate(builder.Configuration["Email:BrandImageUrl"], UriKind.Absolute, out _)) ||
         !Uri.TryCreate(builder.Configuration["Email:PublicApiUrl"], UriKind.Absolute, out var origin) || origin.Scheme != "https")

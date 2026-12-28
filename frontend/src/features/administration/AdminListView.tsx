@@ -18,6 +18,33 @@ const titles: Record<string, [string, string]> = {
     inquiries: ["الاستفسارات", "Inquiries"],
 };
 export function AdminListView({ type, lang }: { type: string; lang: Lang }) {
+    const [downloading,setDownloading]=useState(false);
+    const [downloadError,setDownloadError]=useState("");
+    async function exportSubscribers(){
+        if(downloading)return;
+        setDownloading(true);
+        setDownloadError("");
+        try {
+            const response=await fetch(apiBase+"/api/v1/admin/subscribers/export",{
+                credentials:"include",cache:"no-store",signal:AbortSignal.timeout(60000),
+                headers:{Accept:"text/csv"}
+            });
+            if(response.status===401) window.dispatchEvent(new Event("forasak:expired"));
+            if(!response.ok || !response.headers.get("content-type")?.startsWith("text/csv")) throw Error();
+            const data=await response.blob();
+            if (!data.size) throw Error();
+            const url=URL.createObjectURL(data);
+            const link=document.createElement("a");
+            link.href=url;
+            link.download="forasak-subscribers-"+new Date().toISOString().slice(0,10)+".csv";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+        } catch {
+            setDownloadError(lang==="ar"?"تعذّر تنزيل التقرير. تحقق من الاتصال وصلاحية الجلسة ثم أعد المحاولة.":"Download failed. Check your connection and session, then retry.");
+        } finally {setDownloading(false)}
+    }
     const [records, setRecords] = useState<any[]>([]);
     const [error, setError] = useState("");
     const [feedbackStats, setFeedbackStats] = useState<{
@@ -146,13 +173,12 @@ export function AdminListView({ type, lang }: { type: string; lang: Lang }) {
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <AdminHeader title={title} />
                 {type === "subscribers" && (
-                    <a
-                        href={apiBase + "/api/v1/admin/subscribers/export"}
-                        className="mb-1 inline-flex min-h-12 items-center rounded-2xl border border-[var(--brand-navy)]/15 px-5 font-bold text-[var(--brand-navy)]"
-                    >
-                        {lang === "ar" ? "تصدير CSV" : "Export CSV"}
-                    </a>
+                    <button type="button" disabled={downloading} onClick={exportSubscribers}
+                        className="mb-1 inline-flex min-h-12 items-center rounded-2xl border border-[var(--brand-navy)]/15 px-5 font-bold text-[var(--brand-navy)] disabled:opacity-50">
+                        {downloading ? (lang==="ar"?"جارٍ التنزيل…":"Downloading…") : (lang==="ar"?"تصدير CSV":"Export CSV")}
+                    </button>
                 )}
+                {downloadError && <p role="alert">{downloadError}</p>}
                 {canCreate && (
                     <Link
                         to={`/admin/${type}/new?lang=${lang}`}

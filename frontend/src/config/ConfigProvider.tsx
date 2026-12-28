@@ -1,3 +1,4 @@
+import {lastVisit,published,rememberConfig} from "../published";
 import { apiOrigin, preview } from "../hosting";
 import {
     createContext,
@@ -34,7 +35,7 @@ async function fetchPublished(etag?: string) {
     if (preview) return { unchanged: false as const, etag: null, value: defaultSiteConfiguration };
     const response = await fetch(`${apiBase}/api/v1/site-config`, {
         headers,
-        cache: "no-cache", signal: AbortSignal.timeout(12000),
+        cache: "no-cache", signal: AbortSignal.timeout(90000),
     });
     if (response.status === 304) return { unchanged: true as const };
     if (!response.ok)
@@ -70,20 +71,23 @@ async function writeConfiguration(
 }
 
 export function ConfigProvider({ children }: { children: ReactNode }) {
-    const [config, setConfig] = useState(defaultSiteConfiguration);
+    const [config, setConfig] = useState(()=>mergeSiteConfiguration(lastVisit?.config ?? defaultSiteConfiguration));
     const [apiAvailable, setApiAvailable] = useState<boolean | null>(null);
     const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
     const etag = useRef<string | undefined>(undefined);
 
+    const synced=useRef(false);
     const loading=useRef(false);
     const refresh = useCallback(async () => {
         if (loading.current) return;
         loading.current=true;
         try {
             const result = await fetchPublished(etag.current);
+            synced.current=true;
             setApiAvailable(true);
             if (!result.unchanged) {
                 etag.current = result.etag ?? undefined;
+                rememberConfig(result.value);
                 setConfig(mergeSiteConfiguration(result.value));
                 setLastSyncedAt(new Date().toISOString());
             }
@@ -93,11 +97,17 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
     }, []);
 
     useEffect(() => {
+        let mounted=true;
+        void published.then(snapshot=>{
+            if(mounted && !synced.current && snapshot?.config && (!lastVisit?.config || snapshot.config.revision>lastVisit.config.revision))
+                setConfig(mergeSiteConfiguration(snapshot.config));
+        });
         void refresh();
         const onFocus = () => void refresh();
         window.addEventListener("focus", onFocus);
         const timer = window.setInterval(() => { if (!preview && !document.hidden) void refresh(); }, 30000);
         return () => {
+            mounted=false;
             window.removeEventListener("focus", onFocus);
             window.clearInterval(timer);
         };

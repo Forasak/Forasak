@@ -46,6 +46,8 @@ public sealed class SmtpEmailSender(IConfiguration configuration, ILogger<SmtpEm
             Body = $"Name / الاسم: {name}\nEmail / البريد: {email}\nType / النوع: {kind}\n\n{message}",
             IsBodyHtml = false
         };
+        mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(
+            EmailTemplate.Inquiry(name, email, subject, message, kind), System.Text.Encoding.UTF8, "text/html"));
         mail.ReplyToList.Add(new MailAddress(email));
         using var smtp = new SmtpClient(Host, Port)
         {
@@ -90,7 +92,7 @@ public sealed class SmtpEmailSender(IConfiguration configuration, ILogger<SmtpEm
             mail.Headers.Add("List-Unsubscribe", $"<{unsubscribe}>");
             mail.Headers.Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
             mail.Body += "\n\nإلغاء الاشتراك | Unsubscribe: " + unsubscribe;
-            htmlBody += $"<p dir='rtl' style='text-align:center'><a href='{WebUtility.HtmlEncode(unsubscribe)}'>إلغاء الاشتراك | Unsubscribe</a></p>";
+            htmlBody = EmailTemplate.WithUnsubscribe(htmlBody, unsubscribe);
         }
         var view = AlternateView.CreateAlternateViewFromString(htmlBody, System.Text.Encoding.UTF8, "text/html");
         mail.AlternateViews.Add(view);
