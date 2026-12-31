@@ -76,13 +76,13 @@ public sealed class MediaController(ForasakDbContext db, IMediaStorage storage, 
             }
             stored = await storage.UploadAsync(uploadStream, uploadLength, uploadContentType, uploadExtension, ct);
         }
-        catch (InvalidDataException exception)
+        catch (InvalidDataException)
         {
-            return BadRequest(new ProblemDetails { Title = "The image could not be optimized.", Detail = exception.Message, Status = 400 });
+            return BadRequest(new ProblemDetails { Title = "The image could not be optimized.", Status = 400 });
         }
-        catch (StorageNotConfiguredException exception)
+        catch (StorageNotConfiguredException)
         {
-            return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails { Title = "Media storage is not configured.", Detail = exception.Message, Status = 503 });
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails { Title = "Media storage is not configured.", Status = 503 });
         }
         catch (HttpRequestException)
         {
@@ -109,9 +109,9 @@ public sealed class MediaController(ForasakDbContext db, IMediaStorage storage, 
         {
             await storage.DeleteAsync(asset.StoragePath, ct);
         }
-        catch (StorageNotConfiguredException exception)
+        catch (StorageNotConfiguredException)
         {
-            return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails { Title = "Media storage is not configured.", Detail = exception.Message, Status = 503 });
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails { Title = "Media storage is not configured.", Status = 503 });
         }
         catch (HttpRequestException)
         {

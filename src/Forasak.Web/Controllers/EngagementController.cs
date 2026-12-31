@@ -1,3 +1,4 @@
+using Forasak.Web.Operations;
 using System.Net.Mail;
 using Forasak.Domain.Entities;
 using Forasak.Infrastructure.Persistence;
@@ -78,10 +79,16 @@ public sealed class EngagementController(ForasakDbContext db, IEmailSender email
             inquiry.EmailLastAttemptAt = DateTimeOffset.UtcNow;
             try
             {
-                await emailSender.SendInquiryAsync(inquiry.Name, inquiry.Email, inquiry.Subject, inquiry.Message, inquiry.Kind.ToString(), ct);
+                await emailSender.SendInquiryAsync($"inquiry-{inquiry.Id:N}", inquiry.Name, inquiry.Email, inquiry.Subject, inquiry.Message, inquiry.Kind.ToString(), ct);
                 inquiry.EmailDeliveryStatus = "Sent";
                 await db.SaveChangesAsync(ct);
                 return Ok(new { recorded = true, delivery = "sent", deliveryAttempts = attempt });
+            }
+            catch (DeliveryUncertainException)
+            {
+                inquiry.EmailDeliveryStatus = "Review";
+                await db.SaveChangesAsync(ct);
+                return Accepted(new { recorded = true, delivery = "pending" });
             }
             catch (EmailNotConfiguredException exception)
             {
@@ -97,6 +104,10 @@ public sealed class EngagementController(ForasakDbContext db, IEmailSender email
                 {
                     await Task.Delay(retryDelay, ct);
                 }
+            }
+            finally
+            {
+                Telemetry.Mail.Add(1, new KeyValuePair<string, object?>("outcome", inquiry.EmailDeliveryStatus));
             }
         }
         await db.SaveChangesAsync(ct);

@@ -339,7 +339,7 @@ public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSend
         {
             try
             {
-                await emailSender.SendMessageAsync(subscriber.Email, request.Subject.Trim(), template.Html, template.Text, ct, links?.Create(subscriber.Id, subscriber.ConsentedAt));
+                await emailSender.SendMessageAsync($"broadcast-{Guid.NewGuid():N}", subscriber.Email, request.Subject.Trim(), template.Html, template.Text, ct, links?.Create(subscriber.Id, subscriber.ConsentedAt));
                 sent++;
             }
             catch (EmailNotConfiguredException)

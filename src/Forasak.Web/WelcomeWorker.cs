@@ -1,3 +1,4 @@
+using Forasak.Web.Operations;
 using System.Net.Mail;
 using Forasak.Infrastructure.Email;
 using Forasak.Infrastructure.Persistence;
@@ -42,17 +43,19 @@ public sealed partial class WelcomeWorker(Services.SubscriptionLinks links, ISer
                 .SetProperty(x => x.EmailLastAttemptAt, DateTimeOffset.UtcNow)
                 .SetProperty(x => x.EmailDeliveryAttempts, x => x.EmailDeliveryAttempts + 1), ct) == 1)
         {
+            using var inquirySpan = Telemetry.Source.StartActivity("mail.inquiry");
             var status = "Sent";
             try
             {
-                await sender.SendInquiryAsync(itemToSend.Name, itemToSend.Email, itemToSend.Subject,
+                await sender.SendInquiryAsync($"inquiry-{itemToSend.Id:N}", itemToSend.Name, itemToSend.Email, itemToSend.Subject,
                     itemToSend.Message, itemToSend.Kind.ToString(), ct);
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 Deferred(1, ex.GetType().Name);
-                status = "Failed";
+                status = ex is DeliveryUncertainException ? "Review" : "Failed";
             }
+            Telemetry.Mail.Add(1, new KeyValuePair<string, object?>("outcome", status));
             await db.Inquiries.Where(x => x.Id == itemToSend.Id && x.EmailDeliveryStatus == "Sending")
                 .ExecuteUpdateAsync(u => u.SetProperty(x => x.EmailDeliveryStatus, status), ct);
         }
@@ -70,20 +73,24 @@ public sealed partial class WelcomeWorker(Services.SubscriptionLinks links, ISer
                 .ExecuteUpdateAsync(u => u.SetProperty(x => x.WelcomeDueAt, lease)
                     .SetProperty(x => x.WelcomeAttempts, x => x.WelcomeAttempts + 1), ct);
             if (claimed == 0) { continue; }
+            using var welcomeSpan = Telemetry.Source.StartActivity("mail.welcome");
+            var outcome = "Sent";
             DateTimeOffset? next = null;
             try
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 timeout.CancelAfter(TimeSpan.FromSeconds(30));
                 var message = EmailTemplate.Welcome(item.Email, configuration["Email:BrandImageUrl"], configuration["Email:PublicSiteUrl"]);
-                await sender.SendMessageAsync(item.Email, "أهلًا بك في مجتمع فرصك | Welcome to Forasak", message.Html, message.Text, timeout.Token, links.Create(item.Id, item.ConsentedAt));
+                await sender.SendMessageAsync(FormattableString.Invariant($"welcome-{item.Id:N}-{item.ConsentedAt.UtcTicks}"), item.Email, "أهلًا بك في مجتمع فرصك | Welcome to Forasak", message.Html, message.Text, timeout.Token, links.Create(item.Id, item.ConsentedAt));
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 Deferred(item.WelcomeAttempts + 1, ex.GetType().Name);
-                if (item.WelcomeAttempts < 7 && ex is not SmtpFailedRecipientException { StatusCode: SmtpStatusCode.MailboxUnavailable })
+                if (item.WelcomeAttempts < 7 && ex is not DeliveryUncertainException && ex is not SmtpFailedRecipientException { StatusCode: SmtpStatusCode.MailboxUnavailable })
                     { next = DateTimeOffset.UtcNow.AddSeconds(20 * Math.Pow(2, Math.Min(10, item.WelcomeAttempts))); }
+                outcome = ex is DeliveryUncertainException ? "Review" : next is null ? "Exhausted" : "Retry";
             }
+            Telemetry.Mail.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
             await row.Where(x => x.WelcomeDueAt == lease).ExecuteUpdateAsync(u => u.SetProperty(x => x.WelcomeDueAt, next), ct);
         }
         return batch.Count != 0 || itemToSend != null;

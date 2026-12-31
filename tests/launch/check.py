@@ -6,6 +6,7 @@ import pathlib
 import socketserver
 import threading
 import urllib.request
+import urllib.error
 from email import policy
 from email.parser import BytesParser
 from queue import Queue
@@ -53,6 +54,13 @@ def csrf():
 request("auth/login", {"email": os.environ["Forasak__AdminEmail"],
                        "password": os.environ["Forasak__AdminPassword"]}, csrf())
 assert request("auth/me")["role"] == "Admin"
+# A valid session alone cannot submit a state change.
+try:
+    request("auth/logout", {})
+    raise AssertionError("Logout accepted without CSRF token")
+except urllib.error.HTTPError as error:
+    assert error.code == 400
+assert request("auth/me")["role"] == "Admin"
 summary = request("admin/summary")
 dashboard = request("admin/dashboard")
 assert set(summary) == {"content", "news", "stories", "team", "subscribers", "feedback", "inquiries"}
@@ -78,6 +86,7 @@ with socketserver.ThreadingTCPServer(("127.0.0.1", 5525), Inbox) as server:
     inquiry = request("inquiries", {"name": "CI", "email": "test@example.invalid", "message": "Local inquiry test"})
     assert inquiry["delivery"] == "sent" and mail.get(timeout=10)["To"]
     request("subscriptions", {"email": "reader@example.invalid", "consent": True})
+    request("subscriptions", {"email": "reader@example.invalid", "consent": True})
     welcome = mail.get(timeout=50)
     assert welcome["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
     link = str(welcome["List-Unsubscribe"]).strip().strip("<>")
@@ -87,4 +96,5 @@ with socketserver.ThreadingTCPServer(("127.0.0.1", 5525), Inbox) as server:
     assert any(row["email"] == "reader@example.invalid" and row["status"] == "unsubscribed"
                for row in request("admin/subscribers"))
     server.shutdown()
+    assert mail.empty(), "Duplicate welcome email"
 print("Passed: sign-in, upload, inquiry, welcome mail and unsubscribe")

@@ -6,24 +6,59 @@ function officialSender_() {
   return actual;
 }
 
+// Persistent receipt per logical delivery. Only opaque IDs, timestamps and state are stored.
+function deliverOnce_(id, mail) {
+  if (typeof id !== "string" || !/^(?:inquiry-[a-f0-9]{32}|broadcast-[a-f0-9]{32}|welcome-[a-f0-9]{32}-[0-9]{1,20})$/.test(id)) return {};
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return {retry:true};
+  const store = PropertiesService.getScriptProperties();
+  const key = "delivery." + id;
+  try {
+    const now = Date.now();
+    const previous = store.getProperty(key);
+    if (previous) return previous.startsWith("sent:") ? {ok:true} : {review:true};
+    if (MailApp.getRemainingDailyQuota() < 1) return {retry:true};
+    if (now - Number(store.getProperty("lastCleanup") || 0) > 3600000) {
+      const entries = store.getProperties();
+      for (const name of Object.keys(entries)) {
+        if (name.startsWith("delivery.") && entries[name].startsWith("sent:") &&
+            now - Number(entries[name].slice(5)) > 7 * 86400000) store.deleteProperty(name);
+      }
+      store.setProperty("lastCleanup", String(now));
+    }
+    // If the provider accepted the mail but the acknowledgement was lost, do not replay blindly.
+    store.setProperty(key, "pending:" + now);
+    try {
+      MailApp.sendEmail(mail);
+      store.setProperty(key, "sent:" + now);
+      return {ok:true};
+    } catch (_) {
+      console.warn("Review uncertain mail delivery " + id);
+      return {review:true};
+    }
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function doPost(e) {
-  let ok = false, sender = "";
+  let result = {ok:false};
   try {
     const data = JSON.parse(e.postData.contents);
     const key = PropertiesService.getScriptProperties().getProperty('FORASAK_RELAY_KEY');
     if (!key || key.length < 32 || data.key !== key) throw Error('denied');
-    sender = officialSender_();
+    const sender = officialSender_();
     if (data.sender !== sender) throw Error("Wrong sender");
     const address = /^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/;
     if (!address.test(data.recipient) || (data.replyTo && !address.test(data.replyTo)) ||
-        !data.subject || /[\r\n]/.test(data.subject) || !data.body || MailApp.getRemainingDailyQuota() < 1) throw Error('invalid');
+        !data.subject || /[\r\n]/.test(data.subject) || !data.body) throw Error('invalid');
     const mail = {name:'فُرَصَك',to:data.recipient,subject:data.subject,body:data.body};
     if (data.htmlBody) mail.htmlBody = data.htmlBody;
     if (data.replyTo) mail.replyTo = data.replyTo;
-    MailApp.sendEmail(mail);
-    ok = true;
-  } catch (_) { ok = false; }
-  return ContentService.createTextOutput(JSON.stringify({ok,sender:ok ? sender : undefined})).setMimeType(ContentService.MimeType.JSON);
+    const receipt = deliverOnce_(data.deliveryId, mail);
+    result = receipt.ok ? {ok:true,sender} : {ok:false,retry:!!receipt.retry,review:!!receipt.review};
+  } catch (_) { result = {ok:false}; }
+  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
 }
 
 // Run once from the editor. No spreadsheet, subscriber or campaign is touched.

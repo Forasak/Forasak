@@ -8,8 +8,8 @@ namespace Forasak.Infrastructure.Email;
 public interface IEmailSender
 {
     public bool IsConfigured { get; }
-    public Task SendInquiryAsync(string name, string email, string? subject, string message, string kind, CancellationToken cancellationToken);
-    public Task SendMessageAsync(string recipient, string subject, string htmlBody, string textBody, CancellationToken cancellationToken, string? unsubscribe = null);
+    public Task SendInquiryAsync(string deliveryId, string name, string email, string? subject, string message, string kind, CancellationToken cancellationToken);
+    public Task SendMessageAsync(string deliveryId, string recipient, string subject, string htmlBody, string textBody, CancellationToken cancellationToken, string? unsubscribe = null);
 }
 
 public sealed class EmailNotConfiguredException : InvalidOperationException
@@ -29,7 +29,7 @@ public sealed class SmtpEmailSender(IConfiguration configuration, ILogger<SmtpEm
     private bool SmtpConfigured => !string.IsNullOrWhiteSpace(Host) && !string.IsNullOrWhiteSpace(Username) && !string.IsNullOrWhiteSpace(Password) && IsSafeAddress(From);
     public bool IsConfigured => SmtpConfigured && IsSafeAddress(To);
 
-    public async Task SendInquiryAsync(string name, string email, string? subject, string message, string kind, CancellationToken cancellationToken)
+    public async Task SendInquiryAsync(string deliveryId, string name, string email, string? subject, string message, string kind, CancellationToken cancellationToken)
     {
         if (!IsConfigured)
         {
@@ -67,12 +67,12 @@ public sealed class SmtpEmailSender(IConfiguration configuration, ILogger<SmtpEm
         }
         catch (Exception exception) when (exception is SmtpException or InvalidOperationException)
         {
-            DeliveryFailed(logger, kind, exception);
+            DeliveryFailed(logger, kind, null);
             throw;
         }
     }
 
-    public async Task SendMessageAsync(string recipient, string subject, string htmlBody, string textBody, CancellationToken cancellationToken, string? unsubscribe = null)
+    public async Task SendMessageAsync(string deliveryId, string recipient, string subject, string htmlBody, string textBody, CancellationToken cancellationToken, string? unsubscribe = null)
     {
         if (!SmtpConfigured || !IsSafeAddress(recipient) || ContainsHeaderBreak(subject))
         {
@@ -119,7 +119,7 @@ public sealed class SmtpEmailSender(IConfiguration configuration, ILogger<SmtpEm
         }
         catch (Exception exception) when (exception is SmtpException or InvalidOperationException)
         {
-            DeliveryFailed(logger, "campaign", exception);
+            DeliveryFailed(logger, "campaign", null);
             throw;
         }
     }

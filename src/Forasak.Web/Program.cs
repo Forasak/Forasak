@@ -1,3 +1,4 @@
+using Forasak.Web.Operations;
 using Forasak.Application.Reporting;
 using Forasak.Infrastructure.Reporting;
 using Forasak.Application.Catalogue;
@@ -15,6 +16,7 @@ using System.Threading.RateLimiting;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+Telemetry.Configure(builder);
 
 builder.WebHost.ConfigureKestrel(options => {
     options.AddServerHeader = false;
@@ -37,8 +39,9 @@ if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException("ConnectionStrings:Forasak is required. Configure the authorized PostgreSQL connection in User Secrets or the deployment environment.");
 }
-builder.Services.AddDbContext<ForasakDbContext>(options =>
+builder.Services.AddDbContext<ForasakDbContext>((services, options) =>
 {
+    options.AddInterceptors(services.GetRequiredService<DatabaseTiming>());
     options.UseNpgsql(connectionString, postgres => postgres.CommandTimeout(25));
 });
 builder.Services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
@@ -76,6 +79,7 @@ builder.Services.AddScoped<IAdminReports, AdminReports>();
 builder.Services.AddHostedService<Forasak.Web.WelcomeWorker>();
 builder.Services.AddScoped<ISiteConfigurationStore, PostgresSiteConfigurationStore>();
 builder.Services.AddHttpClient<SupabaseStorageService>(client => client.Timeout = TimeSpan.FromSeconds(30))
+    .AddHttpMessageHandler<OutboundTrace>()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 if (builder.Environment.IsDevelopment() && string.Equals(builder.Configuration["Media:Provider"], "Local", StringComparison.OrdinalIgnoreCase))
 {
@@ -91,7 +95,7 @@ builder.Services.AddSingleton<SubscriptionLinks>();
 var useMailApp = string.Equals(builder.Configuration["Email:Provider"], "AppsScript", StringComparison.OrdinalIgnoreCase);
 if (useMailApp)
 {
-    builder.Services.AddHttpClient<IEmailSender, AppsScriptEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(22));
+    builder.Services.AddHttpClient<IEmailSender, AppsScriptEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(22)).AddHttpMessageHandler<OutboundTrace>();
 }
 else
 {
@@ -175,6 +179,7 @@ if (args.Contains("--replace-catalog-with-examples", StringComparer.OrdinalIgnor
 // Configure the HTTP request pipeline.
 app.Use(async (context, next) =>
 {
+    context.Response.Headers["X-Frame-Options"] = "DENY";
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
     context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
@@ -183,8 +188,12 @@ app.Use(async (context, next) =>
         context.Request.Path.StartsWithSegments("/api/v1/leave") ||
         context.Request.Path.StartsWithSegments("/admin"))
     {
-        context.Response.Headers.CacheControl = "private, no-store";
-        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.CacheControl = "private, no-store";
+            context.Response.Headers["Referrer-Policy"] = "no-referrer";
+            return Task.CompletedTask;
+        });
     }
     context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; media-src 'self' https:; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.googletagmanager.com; connect-src 'self' https://*.supabase.co https://www.google-analytics.com https://*.google-analytics.com";
     await next();
@@ -199,6 +208,7 @@ app.UseHttpsRedirection();
 app.UseResponseCompression();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseMiddleware<RequestTelemetry>();
 app.UseRequestTimeouts();
 app.UseCors("frontend");
 app.UseRateLimiter();

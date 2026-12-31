@@ -36,6 +36,7 @@ public sealed class EngagementControllerTests
 
         Assert.IsType<OkObjectResult>(result);
         Assert.Equal(2, sender.Attempts);
+        Assert.Single(sender.DeliveryIds);
         var inquiry = await db.Inquiries.SingleAsync();
         Assert.Equal("Sent", inquiry.EmailDeliveryStatus);
         Assert.Equal(2, inquiry.EmailDeliveryAttempts);
@@ -51,9 +52,21 @@ public sealed class EngagementControllerTests
         var response = Assert.IsType<ObjectResult>(result);
         Assert.Equal(502, response.StatusCode);
         Assert.Equal(2, sender.Attempts);
+        Assert.Single(sender.DeliveryIds);
         var inquiry = await db.Inquiries.SingleAsync();
         Assert.Equal("Failed", inquiry.EmailDeliveryStatus);
         Assert.Equal(2, inquiry.EmailDeliveryAttempts);
+    }
+
+    [Fact]
+    public async Task AmbiguousReceiptIsKeptForReviewWithoutResending()
+    {
+        await using var db = NewDb();
+        var sender = new FakeEmailSender { Exception = new DeliveryUncertainException() };
+        var result = await NewController(db, sender).Inquiry(Request(), CancellationToken.None);
+        Assert.IsType<AcceptedResult>(result);
+        Assert.Equal(1, sender.Attempts);
+        Assert.Equal("Review", (await db.Inquiries.SingleAsync()).EmailDeliveryStatus);
     }
 
     private static EngagementController NewController(ForasakDbContext db, FakeEmailSender sender)
@@ -79,13 +92,15 @@ public sealed class EngagementControllerTests
 
     private sealed class FakeEmailSender : IEmailSender
     {
+        public HashSet<string> DeliveryIds { get; } = [];
         public int Attempts { get; private set; }
         public int FailuresBeforeSuccess { get; init; }
         public Exception? Exception { get; init; }
         public bool IsConfigured => true;
 
-        public Task SendInquiryAsync(string name, string email, string? subject, string message, string kind, CancellationToken cancellationToken)
+        public Task SendInquiryAsync(string deliveryId, string name, string email, string? subject, string message, string kind, CancellationToken cancellationToken)
         {
+            DeliveryIds.Add(deliveryId);
             Attempts++;
             if (Exception is not null && (FailuresBeforeSuccess == 0 || Attempts > FailuresBeforeSuccess))
             {
@@ -98,8 +113,9 @@ public sealed class EngagementControllerTests
             return Task.CompletedTask;
         }
 
-        public Task SendMessageAsync(string recipient, string subject, string htmlBody, string textBody, CancellationToken cancellationToken, string? unsubscribe = null)
+        public Task SendMessageAsync(string deliveryId, string recipient, string subject, string htmlBody, string textBody, CancellationToken cancellationToken, string? unsubscribe = null)
         {
+            DeliveryIds.Add(deliveryId);
             Attempts++;
             return Task.CompletedTask;
         }
