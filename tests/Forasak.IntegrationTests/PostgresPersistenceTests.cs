@@ -1,3 +1,6 @@
+using Forasak.Application.Catalogue;
+using Forasak.Infrastructure.Catalogue;
+using Forasak.Infrastructure.Reporting;
 using Forasak.Domain.Entities;
 using Forasak.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +46,9 @@ public sealed class PostgresPersistenceTests
 
         try
         {
+            published.DraftJson = """{"titleEn":"Private draft"}""";
+            published.SummaryAr = slug;
+            draft.SummaryAr = slug;
             db.ContentItems.AddRange(published, draft);
             await db.SaveChangesAsync();
 
@@ -52,6 +58,21 @@ public sealed class PostgresPersistenceTests
                 .ToListAsync();
 
             Assert.Equal([slug], visible);
+            var catalogue = new PublicCatalogue(db);
+            var query = Assert.IsType<CatalogueQuery>(CatalogueQuery.Create("sessions", slug, 1, 50));
+            var page = await catalogue.SearchAsync(query, CancellationToken.None);
+            Assert.Equal(1, page.Total);
+            var item = Assert.Single(page.Items);
+            Assert.Equal(published.TitleEn, item.Title.En);
+            Assert.Equal(item.Id, (await catalogue.ContentBySlugAsync(slug, CancellationToken.None))?.Id);
+            Assert.Null(await catalogue.ContentBySlugAsync(draft.Slug, CancellationToken.None));
+
+            var reports = new AdminReports(db);
+            var report = await reports.DashboardAsync(CancellationToken.None);
+            Assert.Equal(await reports.SummaryAsync(CancellationToken.None), report.Summary);
+            Assert.Equal(report.Summary.Content, report.ByType.Sum(group => group.Count));
+            Assert.Equal(await db.ContentItems.CountAsync(x => x.Status == PublishStatus.Published), report.Published);
+            Assert.Equal(await db.Inquiries.CountAsync(x => x.Status != SubmissionStatus.Resolved), report.OpenInquiries);
         }
         finally
         {

@@ -1,7 +1,8 @@
+import type { CatalogueCard } from "./api/publicContracts";
 import { apiOrigin, root, routePath } from "./hosting";
 import type { SiteConfiguration } from "./config/siteConfig";
 
-type Snapshot = {api:string; generated:number; config?:SiteConfiguration; catalogue?:unknown[]};
+type Snapshot = {api:string; generated:number; config?:SiteConfiguration; catalogue?:CatalogueCard[]};
 const publicSite = !!apiOrigin && !root && !routePath().startsWith("/admin");
 const cacheKey = "forasak.public.v1."+apiOrigin;
 const maxAge = 24*60*60*1000;
@@ -27,7 +28,7 @@ export const published: Promise<Snapshot|undefined> = publicSite
       .then(data=>data?.catalogue && data?.config ? data : loadSnapshot("/api/published").catch(()=>data))
   : Promise.resolve(undefined);
 
-export function rememberCatalogue(catalogue:unknown[]) {
+export function rememberCatalogue(catalogue:CatalogueCard[]) {
   if(!publicSite) return;
   try { localStorage.setItem(cacheKey+".list",JSON.stringify({api:apiOrigin,generated:Date.now(),catalogue})); }
   catch { /* Browsers may disable persistent storage. */ }

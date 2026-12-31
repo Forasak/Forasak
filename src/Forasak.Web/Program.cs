@@ -1,3 +1,7 @@
+using Forasak.Application.Reporting;
+using Forasak.Infrastructure.Reporting;
+using Forasak.Application.Catalogue;
+using Forasak.Infrastructure.Catalogue;
 using Forasak.Application.SiteConfiguration;
 using Forasak.Infrastructure.Identity;
 using Forasak.Infrastructure.Persistence;
@@ -67,6 +71,8 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.SameSite = builder.Environment.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.None;
 });
 builder.Services.AddScoped<DatabaseInitializer>();
+builder.Services.AddScoped<IPublicCatalogue, PublicCatalogue>();
+builder.Services.AddScoped<IAdminReports, AdminReports>();
 builder.Services.AddHostedService<Forasak.Web.WelcomeWorker>();
 builder.Services.AddScoped<ISiteConfigurationStore, PostgresSiteConfigurationStore>();
 builder.Services.AddHttpClient<SupabaseStorageService>(client => client.Timeout = TimeSpan.FromSeconds(30))

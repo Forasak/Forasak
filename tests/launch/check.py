@@ -53,6 +53,18 @@ def csrf():
 request("auth/login", {"email": os.environ["Forasak__AdminEmail"],
                        "password": os.environ["Forasak__AdminPassword"]}, csrf())
 assert request("auth/me")["role"] == "Admin"
+summary = request("admin/summary")
+dashboard = request("admin/dashboard")
+assert set(summary) == {"content", "news", "stories", "team", "subscribers", "feedback", "inquiries"}
+assert dashboard["summary"] == summary
+assert set(dashboard) == {"summary", "content", "byType", "published", "archived", "activity",
+                          "openInquiries", "pendingWelcome", "emailConfigured"}
+assert isinstance(request("admin/activity?take=1"), list)
+catalogue = request("content?page=0&pageSize=100")
+assert set(catalogue) == {"page", "pageSize", "items", "total"}
+assert catalogue["page"] == 1 and catalogue["pageSize"] == 50
+for route in ("team", "news", "stories"):
+    assert isinstance(request(route), list)
 logo = pathlib.Path("frontend/public/media/logo.webp").read_bytes()
 parts = [b'Content-Disposition: form-data; name="altAr"\r\n\r\nLogo',
          b'Content-Disposition: form-data; name="altEn"\r\n\r\nLogo',

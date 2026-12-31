@@ -1,5 +1,7 @@
 # Forasak — فُرَصَك
 
+[Engineering guide and module map](docs/architecture/ENGINEERING_GUIDE.md) · [Index experiments and rollback](database/indexes/README.md)
+
 **Building bridges to opportunity | بُناة الجسر ورفقاء السير**
 
 Forasak is a public-facing, Arabic-first (RTL default with English LTR toggle) community and educational platform with an administrative CMS, built to connect Arab youth with educational and professional opportunities.

@@ -21,45 +21,6 @@ public sealed class AdminController(ForasakDbContext db, IEmailSender? emailSend
     {
         Converters = { new JsonStringEnumConverter() }
     };
-    [HttpGet("summary")]
-    public async Task<IActionResult> Summary(CancellationToken ct) => Ok(new
-    {
-        content = await db.ContentItems.CountAsync(ct),
-        team = await db.TeamMembers.CountAsync(ct),
-        news = await db.NewsItems.CountAsync(ct),
-        stories = await db.StoryItems.CountAsync(ct),
-        subscribers = await db.Subscribers.CountAsync(x => x.UnsubscribedAt == null, ct),
-        feedback = await db.FeedbackResponses.CountAsync(ct),
-        inquiries = await db.Inquiries.CountAsync(ct)
-    });
-
-    [HttpGet("dashboard")]
-    public async Task<IActionResult> Dashboard(CancellationToken ct)
-    {
-        var summary = new
-        {
-            content = await db.ContentItems.CountAsync(ct),
-            team = await db.TeamMembers.CountAsync(ct),
-            news = await db.NewsItems.CountAsync(ct),
-            stories = await db.StoryItems.CountAsync(ct),
-            subscribers = await db.Subscribers.CountAsync(x => x.UnsubscribedAt == null, ct),
-            feedback = await db.FeedbackResponses.CountAsync(ct),
-            inquiries = await db.Inquiries.CountAsync(ct)
-        };
-        var content = await db.ContentItems.AsNoTracking().OrderByDescending(x => x.UpdatedAt).Take(12).Select(x => new { x.Id, x.Slug, x.TitleAr, x.TitleEn, type = x.Type.ToString(), status = x.DraftJson != null ? "Draft" : x.Status.ToString(), hasDraft = x.DraftJson != null, image = x.CoverMediaUrl, x.UpdatedAt }).ToListAsync(ct);
-        var byType = await db.ContentItems.AsNoTracking().GroupBy(x => x.Type).Select(group => new { type = group.Key.ToString(), count = group.Count() }).ToListAsync(ct);
-        var published = await db.ContentItems.AsNoTracking().CountAsync(x => x.Status == PublishStatus.Published, ct);
-        var activity = await db.AdminAuditEvents.AsNoTracking().OrderByDescending(x => x.CreatedAt).Take(8).Select(x => new { x.Id, x.Actor, x.Action, x.ResourceType, x.ResourceId, x.CreatedAt }).ToListAsync(ct);
-        var archived = await db.ContentItems.CountAsync(x => x.Status == PublishStatus.Archived, ct);
-        var pendingWelcome = await db.Subscribers.CountAsync(x => x.UnsubscribedAt == null && x.WelcomeDueAt != null, ct);
-        var openInquiries = await db.Inquiries.CountAsync(x => x.Status != SubmissionStatus.Resolved, ct);
-        return Ok(new { summary, content, byType, published, archived, activity, openInquiries, pendingWelcome, emailConfigured = emailSender?.IsConfigured == true });
-    }
-
-    [HttpGet("activity")]
-    public async Task<IActionResult> Activity([FromQuery] int take = 10, CancellationToken ct = default)
-        => Ok(await db.AdminAuditEvents.AsNoTracking().OrderByDescending(x => x.CreatedAt).Take(Math.Clamp(take, 1, 50)).Select(x => new { x.Id, x.Actor, x.Action, x.ResourceType, x.ResourceId, x.CreatedAt }).ToListAsync(ct));
-
     [HttpGet("content")]
     public async Task<IActionResult> Content(CancellationToken ct) => Ok(await db.ContentItems.AsNoTracking().OrderByDescending(x => x.UpdatedAt).Select(x => new { x.Id, x.Slug, x.TitleAr, x.TitleEn, type = x.Type.ToString(), status = x.DraftJson != null ? "Draft" : x.Status.ToString(), hasDraft = x.DraftJson != null, x.UpdatedAt }).ToListAsync(ct));
 

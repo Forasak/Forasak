@@ -1,3 +1,4 @@
+-- Historical design only. For the deployed EF schema see ../indexes/README.md.
 -- Benchmark Plan & Representative EXPLAIN (ANALYZE, BUFFERS) Queries
 -- Run against local Docker PostgreSQL seeded with synthetic data (e.g. 5,000 content_items, 10,000 subscribers).
 -- Do NOT fabricate results; record actual EXPLAIN output after running.

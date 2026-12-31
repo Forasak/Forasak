@@ -1,3 +1,5 @@
+using Forasak.Application.Catalogue;
+using Forasak.Infrastructure.Catalogue;
 using Forasak.Domain.Entities;
 using Forasak.Infrastructure.Persistence;
 using Forasak.Web.Controllers;
@@ -55,7 +57,7 @@ public sealed class ContentPublicationTests
         Assert.Equal(PublishStatus.Published, stored.Status);
         Assert.NotNull(stored.DraftJson);
 
-        var publicResult = await new PublicContentController(db).ContentBySlug(item.Slug, CancellationToken.None);
+        var publicResult = await new PublicContentController(new PublicCatalogue(db)).ContentBySlug(item.Slug, CancellationToken.None);
         var publicResponse = Assert.IsType<ContentResponse>(Assert.IsType<OkObjectResult>(publicResult.Result).Value);
         Assert.Equal("Live session", publicResponse.Title.En);
 
@@ -90,7 +92,7 @@ public sealed class ContentPublicationTests
         var result = await new AdminController(db).UnpublishContent(item.Id, CancellationToken.None);
         Assert.IsType<NoContentResult>(result);
 
-        var publicResult = await new PublicContentController(db).ContentBySlug(item.Slug, CancellationToken.None);
+        var publicResult = await new PublicContentController(new PublicCatalogue(db)).ContentBySlug(item.Slug, CancellationToken.None);
         Assert.IsType<NotFoundResult>(publicResult.Result);
     }
 

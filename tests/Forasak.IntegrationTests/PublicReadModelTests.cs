@@ -1,3 +1,5 @@
+using Forasak.Application.Catalogue;
+using Forasak.Infrastructure.Catalogue;
 using Forasak.Domain.Entities;
 using Forasak.Infrastructure.Persistence;
 using Forasak.Web.Controllers;
@@ -18,7 +20,7 @@ public sealed class PublicReadModelTests
             Create("draft", PublishStatus.Draft));
         await db.SaveChangesAsync();
 
-        var result = await new PublicContentController(db).Content(null, null, 1, 12, CancellationToken.None);
+        var result = await new PublicContentController(new PublicCatalogue(db)).Content(null, null, 1, 12, CancellationToken.None);
         var response = Assert.IsType<PageResponse<ContentResponse>>(Assert.IsType<OkObjectResult>(result.Result).Value);
 
         var item = Assert.Single(response.Items);

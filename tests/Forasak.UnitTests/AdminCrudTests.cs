@@ -1,3 +1,4 @@
+using Forasak.Infrastructure.Reporting;
 using Forasak.Domain.Entities;
 using Forasak.Infrastructure.Persistence;
 using Forasak.Web.Controllers;
@@ -34,8 +35,8 @@ public sealed class AdminCrudTests
         db.Subscribers.AddRange(new Subscriber { Email = "active@example.test", WelcomeDueAt = DateTimeOffset.UtcNow },
             new Subscriber { Email = "old@example.test", UnsubscribedAt = DateTimeOffset.UtcNow });
         await db.SaveChangesAsync();
-        var result = Assert.IsType<OkObjectResult>(await new AdminController(db).Dashboard(CancellationToken.None));
-        var data = System.Text.Json.JsonSerializer.SerializeToElement(result.Value);
+        var result = Assert.IsType<OkObjectResult>(await new AdminReportsController(new AdminReports(db)).Dashboard(CancellationToken.None));
+        var data = System.Text.Json.JsonSerializer.SerializeToElement(result.Value, System.Text.Json.JsonSerializerOptions.Web);
         Assert.Equal(1, data.GetProperty("summary").GetProperty("subscribers").GetInt32());
         Assert.Equal(1, data.GetProperty("pendingWelcome").GetInt32());
         Assert.Equal(12, data.GetProperty("content").GetArrayLength());
